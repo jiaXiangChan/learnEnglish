@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 构建产物（可重新生成，上传服务器用，不入库）
+dist/*
+!dist/.gitkeep
+
+# 构建中间产物（lesson.json / words.json / clips.json / 16k wav）
+.cache/
+
+# 本地环境
+.env
+.DS_Store
+
+# 内部文档、部署配置与工作区记忆（含服务器信息，仅本地保留，不跟踪不上传）
+AGENTS.md
+deploy/
+.workbuddy/

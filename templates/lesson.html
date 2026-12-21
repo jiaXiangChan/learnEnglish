@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>__TITLE__ · 点读版</title>
+<style>
+  :root{
+    --ink:#1C1B2A; --violet:#3C3489; --violet-mid:#534AB7; --lilac:#EFEDFB; --lilac-deep:#E6E2F8;
+    --ghost:#DCD8F0; --haze:#908DA3; --deep-haze:#5F5C6E; --paper:#F7F5F0; --white:#fff;
+    --line:#E4DFD2; --gold:#EF9F27; --gold-soft:#F4D9A8; --gold-bg:#FBF4E6;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(900px 420px at 50% -180px,#EDEAFB 0%,rgba(237,234,251,0) 70%),var(--paper);
+    color:var(--ink);
+    font-family:'PingFangSC-Light','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    font-size:16px; line-height:1.75; -webkit-font-smoothing:antialiased;
+    padding:44px 20px calc(72px + env(safe-area-inset-bottom));
+    touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  }
+  button{touch-action:manipulation}
+  .wrap{max-width:820px;margin:0 auto}
+
+  /* ---------- 页头 ---------- */
+  .hero{margin-bottom:26px}
+  .hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .eyebrow{font-size:11px;letter-spacing:3px;color:var(--haze);font-weight:600}
+  .eyebrow .slash{color:var(--gold);margin:0 4px}
+  .speed{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--haze)}
+  .speed-label{letter-spacing:1px}
+  .speed button{
+    font:inherit;font-size:12px;color:var(--deep-haze);background:var(--white);
+    border:1px solid var(--ghost);border-radius:20px;padding:4px 11px;cursor:pointer;
+    transition:.16s;letter-spacing:.3px;
+  }
+  .speed button:hover{border-color:var(--violet-mid);color:var(--violet)}
+  .speed button.on{background:var(--violet);border-color:var(--violet);color:#fff}
+  h1{font-size:34px;font-weight:600;color:var(--violet);margin:0 0 10px;letter-spacing:.4px;line-height:1.25}
+  h1 .h1-cn{font-size:20px;font-weight:400;color:var(--deep-haze);margin-left:12px;letter-spacing:2px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;font-size:13px;color:var(--deep-haze)}
+  .tag{font-size:11px;color:var(--violet);background:var(--lilac);border-radius:20px;padding:3px 10px;letter-spacing:.5px}
+  .lede{font-size:13.5px;color:var(--deep-haze);line-height:1.9;margin:0;max-width:660px}
+  .lede b{color:var(--violet);font-weight:600}
+
+  /* ---------- 卡片 ---------- */
+  .card{
+    background:var(--white);border:1px solid var(--line);border-radius:16px;
+    padding:24px 24px 26px;margin-bottom:18px;
+  }
+  .sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .sec-title{font-size:15px;font-weight:600;color:var(--violet);display:flex;align-items:center;gap:9px;letter-spacing:.3px}
+  .sec-title i{width:3px;height:15px;background:var(--gold);border-radius:2px;display:inline-block}
+  .sec-count{font-size:12px;color:var(--haze);letter-spacing:.4px}
+  .subhead{font-size:13px;font-weight:600;color:var(--deep-haze);letter-spacing:1px;margin:22px 0 12px}
+
+  /* ---------- 单词卡 / 短语卡 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
+  .grid.phrases{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+  .wcard{
+    position:relative;font:inherit;text-align:left;background:var(--lilac);border:1px solid transparent;
+    border-radius:12px;padding:11px 13px 12px;cursor:pointer;color:var(--ink);
+    display:flex;flex-direction:column;gap:1px;
+    transition:transform .16s,background .16s,box-shadow .16s,color .16s;
+  }
+  .wcard:hover{background:var(--lilac-deep);transform:translateY(-1px)}
+  .w-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:24px}
+  .w-en{font-size:16px;font-weight:600;color:var(--violet);letter-spacing:.2px;word-break:break-word}
+  .wcard.phrase .w-en{font-size:14.5px}
+  .w-meta{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .w-ipa{font-size:12px;color:var(--deep-haze);font-family:Georgia,'Times New Roman',serif;letter-spacing:.2px}
+  .w-pos{font-size:11px;color:var(--haze);font-style:italic}
+  .w-cn{font-size:13px;color:var(--deep-haze);margin-top:3px;line-height:1.6}
+  .spk{display:inline-flex;color:#B4B1C6;transition:.16s;flex:0 0 auto}
+  .spk svg{width:15px;height:15px;display:block;fill:currentColor}
+  .wcard:hover .spk{color:var(--violet-mid)}
+  .eq{display:none;align-items:flex-end;gap:2px;height:14px}
+  .eq i{display:block;width:2.5px;border-radius:2px;background:currentColor;height:5px;animation:eq .8s ease-in-out infinite}
+  .eq i:nth-child(2){animation-delay:.18s}
+  .eq i:nth-child(3){animation-delay:.36s}
+  @keyframes eq{0%,100%{height:4px}50%{height:14px}}
+  .wcard.is-playing{background:var(--violet);border-color:var(--violet);box-shadow:0 8px 20px rgba(60,52,137,.22)}
+  .wcard.is-playing .w-en{color:#fff}
+  .wcard.is-playing .w-ipa{color:var(--ghost)}
+  .wcard.is-playing .w-pos{color:#AFA9EC}
+  .wcard.is-playing .w-cn{color:rgba(255,255,255,.86)}
+  .wcard.is-playing .spk{display:none}
+  .wcard.is-playing .eq{display:flex;color:var(--gold)}
+  .wcard.is-paused{background:var(--lilac-deep);border-color:var(--violet-mid)}
+
+  /* ---------- 播放小按钮 ---------- */
+  .pbtn{
+    display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;
+    border:1px solid var(--ghost);background:var(--white);color:var(--violet-mid);cursor:pointer;padding:0;
+    margin:0 5px 0 0;vertical-align:-5px;transition:.16s;flex:0 0 auto;
+  }
+  .pbtn:hover{border-color:var(--violet-mid);background:var(--lilac);color:var(--violet)}
+  .pbtn svg{width:10px;height:10px;fill:currentColor;display:block}
+  .pbtn .ico-pause{display:none}
+  .is-playing > .pbtn,.is-playing .pbtn{background:var(--violet);border-color:var(--violet);color:#fff}
+  .is-playing .pbtn .ico-play{display:none}
+  .is-playing .pbtn .ico-pause{display:block}
+
+  /* ---------- 故事 ---------- */
+  .story-title{font-size:19px;font-weight:600;color:var(--ink);margin:0 0 16px;letter-spacing:.2px}
+  .story p{font-size:16.5px;line-height:2.05;margin:0 0 15px;color:var(--ink)}
+  .story p:last-child{margin-bottom:0}
+  .sent{display:inline;border-radius:7px;padding:2px 0;transition:background .2s,box-shadow .2s}
+  .sent.is-playing{background:var(--lilac);box-shadow:0 0 0 4px var(--lilac)}
+  .sent.is-paused{background:#F4F2FD;box-shadow:0 0 0 4px #F4F2FD}
+  .kw{font-weight:700;color:var(--violet)}
+  .kw.playable{cursor:pointer;border-bottom:1.5px solid var(--ghost);transition:.15s;border-radius:3px}
+  .kw.playable:hover{border-bottom-color:var(--violet-mid);background:var(--lilac)}
+  .kw.playable.is-playing{background:var(--violet);color:#fff;border-bottom-color:transparent;box-shadow:0 0 0 2px var(--violet)}
+
+  /* ---------- 对话 ---------- */
+  .dlist{display:flex;flex-direction:column;gap:2px}
+  .dline{
+    display:flex;align-items:flex-start;gap:2px;padding:6px 8px 6px 6px;border-radius:10px;
+    margin:0 -6px;transition:background .2s,box-shadow .2s;
+  }
+  .dline .pbtn{margin-top:4px}
+  .dline.is-playing{background:var(--lilac);box-shadow:0 0 0 1px var(--lilac)}
+  .dline.is-paused{background:#F4F2FD}
+  .dtext{font-size:16px;line-height:1.85;color:var(--ink)}
+  .who{
+    font-weight:700;font-size:11.5px;letter-spacing:1.2px;margin-right:8px;white-space:nowrap;
+    text-transform:uppercase;vertical-align:1px;color:var(--deep-haze);
+  }
+  .who.emma{color:var(--violet)}
+  .who.daniel{color:#9A6212}
+
+  /* ---------- 连播 / 译文按钮 ---------- */
+  .auto-btn{
+    display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;color:var(--violet);
+    background:var(--white);border:1px solid var(--ghost);border-radius:20px;padding:5px 12px;
+    cursor:pointer;transition:.16s;letter-spacing:.3px;white-space:nowrap;
+  }
+  .auto-btn:hover{border-color:var(--violet-mid);background:var(--lilac)}
+  .auto-btn svg{width:9px;height:9px;fill:currentColor;display:block}
+  .auto-btn .ico-stop{display:none}
+  .auto-btn.on{background:var(--violet);border-color:var(--violet);color:#fff}
+  .auto-btn.on .ico-play{display:none}
+  .auto-btn.on .ico-stop{display:block}
+  .ghost-btn{
+    font:inherit;font-size:12.5px;color:var(--deep-haze);background:var(--white);border:1px solid var(--ghost);
+    border-radius:20px;padding:5px 14px;cursor:pointer;transition:.16s;margin-top:18px;
+  }
+  .ghost-btn:hover{border-color:var(--violet-mid);color:var(--violet)}
+  .ghost-btn.on{background:var(--lilac);border-color:var(--violet-mid);color:var(--violet)}
+  .zh{display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .zh.show{display:block}
+  .zh p{font-size:14.5px;line-height:2;color:var(--deep-haze);margin:0 0 12px}
+  .zh p:last-child{margin-bottom:0}
+  .zh b{color:var(--violet);font-weight:600}
+
+  /* ---------- IELTS ---------- */
+  .bonus{background:linear-gradient(180deg,#FFFDF8 0%,#fff 46%);border-color:#F1E4CB}
+  .qa{margin-bottom:26px}
+  .qa:last-child{margin-bottom:0}
+  .qline{
+    display:flex;align-items:flex-start;gap:2px;padding:10px 12px 10px 10px;border-radius:12px;
+    background:var(--gold-bg);margin-bottom:14px;transition:.2s;
+  }
+  .qline .pbtn{margin-top:24px;border-color:var(--gold-soft);color:#B07414}
+  .qline .pbtn:hover{background:#FDF0DC;border-color:var(--gold)}
+  .q-label{font-size:11px;letter-spacing:1.8px;color:#B08A5C;text-transform:uppercase;display:block;margin-bottom:2px}
+  .q-text{font-size:17px;font-weight:600;color:var(--ink);letter-spacing:.2px}
+  .sub-label{font-size:11px;letter-spacing:2px;color:var(--haze);text-transform:uppercase;margin:0 0 10px}
+
+  footer{margin-top:30px;text-align:center;font-size:11px;letter-spacing:3px;color:var(--haze);text-transform:uppercase}
+
+  @media (max-width:560px){
+    body{padding:28px 14px calc(50px + env(safe-area-inset-bottom))}
+    h1{font-size:27px}
+    h1 .h1-cn{font-size:17px;margin-left:8px}
+    .card{padding:18px 15px 20px;border-radius:14px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}
+    .grid.phrases{grid-template-columns:1fr}
+    .story p{font-size:15.5px;line-height:1.95}
+    .dtext{font-size:15px}
+    .q-text{font-size:15.5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-top">
+      <div class="eyebrow">WAYNE<span class="slash">/</span>ENGLISH</div>
+      <div class="speed" role="group" aria-label="语速">
+        <span class="speed-label">语速</span>
+        <button type="button" data-rate="1" class="on">1.0×</button>
+        <button type="button" data-rate="0.75">0.75×</button>
+        <button type="button" data-rate="0.5">0.5×</button>
+      </div>
+    </div>
+    <h1><span id="h1-scene"></span><span class="h1-cn" id="h1-scene-cn"></span></h1>
+    <div class="meta" id="meta"></div>
+    <p class="lede">点<b>单词卡</b>听发音，点句子前的 <b>▶</b> 听整句。所有声音都来自这节课的原声音频，已按词、按句切好，共 <b id="clip-n">—</b> 段；故事和对话里的<b>加粗词</b>也能单独点读。</p>
+  </header>
+
+  <!-- ① 单词 -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title"><i></i>Vocabulary 单词</div>
+      <div class="sec-count" id="words-count"></div>
+    </div>
+    <div class="grid" id="words"></div>
+  </section>
+
+  <!-- ② 短语 -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title"><i></i>Phrases 短语</div>
+      <div class="sec-count" id="phrases-count"></div>
+    </div>
+    <div class="grid phrases" id="phrases"></div>
+  </section>
+
+  <!-- ③ 故事 -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title"><i></i>Story 故事</div>
+      <button class="auto-btn" id="auto-story" type="button">
+        <svg class="ico-play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>
+        <svg class="ico-stop" viewBox="0 0 16 16"><path d="M3 3h10v10H3z"/></svg>
+        <span class="label">连播故事</span>
+      </button>
+    </div>
+    <h2 class="story-title" id="story-title"></h2>
+    <div class="story" id="story"></div>
+    <button class="ghost-btn" id="zh-btn" type="button">显示中文译文</button>
+    <div class="zh" id="zh"></div>
+  </section>
+
+  <!-- ④ 对话 -->
+  <section class="card">
+    <div class="sec-head">
+      <div class="sec-title"><i></i>Dialogue 对话</div>
+      <button class="auto-btn" id="auto-dialogue" type="button">
+        <svg class="ico-play" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg>
+        <svg class="ico-stop" viewBox="0 0 16 16"><path d="M3 3h10v10H3z"/></svg>
+        <span class="label">连播对话</span>
+      </button>
+    </div>
+    <div class="dlist" id="dialogue"></div>
+  </section>
+
+  <!-- ⑤ IELTS -->
+  <section class="card bonus" id="ielts-section">
+    <div class="sec-head">
+      <div class="sec-title"><i></i>Bonus · IELTS Speaking</div>
+      <div class="sec-count">今日额外挑战</div>
+    </div>
+    <div id="ielts-list"></div>
+  </section>
+
+  <footer>Wayne / 边学边做 · Think · Build · Create</footer>
+</div>
+
+<script id="lesson-data" type="application/json">__DATA_JSON__</script>
+<script>
+(function () {
+  var DATA = JSON.parse(document.getElementById('lesson-data').textContent);
+  var CLIPS = DATA.clips;
+  var M = DATA.meta;
+  var ICON_PLAY = '<svg class="ico-play" viewBox="0 0 16 16"><path d="M4 2.2v11.6L13.8 8z"/></svg>';
+  var ICON_PAUSE = '<svg class="ico-pause" viewBox="0 0 16 16"><path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/></svg>';
+  var ICON_SPK = '<svg viewBox="0 0 24 24"><path d="M3 9.2v5.6h3.6L12 19V5L6.6 9.2H3z"/><path d="M15.2 8.4a5 5 0 0 1 0 7.2l1.2 1.2a6.7 6.7 0 0 0 0-9.6l-1.2 1.2z"/><path d="M17.9 5.7a8.8 8.8 0 0 1 0 12.6l1.2 1.2a10.5 10.5 0 0 0 0-15l-1.2 1.2z" opacity=".55"/></svg>';
+
+  function pbtn(key, label) {
+    return '<button class="pbtn" type="button" data-clip="' + key + '" aria-label="' + label + '">' + ICON_PLAY + ICON_PAUSE + '</button>';
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+
+  /* ---------- 渲染：头部 ---------- */
+  document.title = M.title + ' · 点读版';
+  document.getElementById('h1-scene').textContent = M.scene || M.title;
+  document.getElementById('h1-scene-cn').textContent = M.scene_cn || '';
+  document.getElementById('meta').innerHTML = '<span>' + esc(M.date) + '</span>' +
+    '<span class="tag">List ' + String(M.list_no).padStart(3, '0') + '</span>' +
+    (M.category ? '<span class="tag">' + esc(M.category) + '</span>' : '') +
+    '<span class="sec-count">' + esc(M.duration_text) + ' 原声</span>';
+  document.getElementById('words-count').textContent = DATA.words.length + ' 个 · 点击朗读';
+  document.getElementById('phrases-count').textContent = DATA.phrases.length + ' 个 · 点击朗读';
+
+  /* ---------- 渲染：单词 / 短语 ---------- */
+  var wordsBox = document.getElementById('words');
+  DATA.words.forEach(function (w) {
+    var el = document.createElement('button');
+    el.type = 'button'; el.className = 'wcard'; el.dataset.clip = w.k; el.setAttribute('aria-label', '播放 ' + w.word);
+    el.innerHTML = '<span class="w-top"><span class="w-en">' + esc(w.word) + '</span><span class="spk">' + ICON_SPK + '</span><span class="eq"><i></i><i></i><i></i></span></span>' +
+      '<span class="w-meta">' + (w.ipa ? '<span class="w-ipa">' + esc(w.ipa) + '</span>' : '') + (w.pos ? '<span class="w-pos">' + esc(w.pos) + '</span>' : '') + '</span>' +
+      '<span class="w-cn">' + esc(w.zh) + '</span>';
+    wordsBox.appendChild(el);
+  });
+
+  var phrasesBox = document.getElementById('phrases');
+  DATA.phrases.forEach(function (p) {
+    var el = document.createElement('button');
+    el.type = 'button'; el.className = 'wcard phrase'; el.dataset.clip = p.k; el.setAttribute('aria-label', '播放 ' + p.text);
+    el.innerHTML = '<span class="w-top"><span class="w-en">' + esc(p.text) + '</span><span class="spk">' + ICON_SPK + '</span><span class="eq"><i></i><i></i><i></i></span></span>' +
+      '<span class="w-cn">' + esc(p.zh) + '</span>';
+    phrasesBox.appendChild(el);
+  });
+
+  /* ---------- 渲染：故事 ---------- */
+  document.getElementById('story-title').textContent = DATA.story.title;
+  var storyBox = document.getElementById('story');
+  DATA.story.paras.forEach(function (para) {
+    var p = document.createElement('p');
+    para.forEach(function (s) {
+      var span = document.createElement('span');
+      span.className = 'sent'; span.dataset.sent = s.k;
+      span.innerHTML = pbtn(s.k, '播放本句') + '<span class="stext">' + s.html + '</span> ';
+      p.appendChild(span);
+    });
+    storyBox.appendChild(p);
+  });
+
+  var zhBox = document.getElementById('zh');
+  DATA.story_zh.forEach(function (z) {
+    var p = document.createElement('p'); p.innerHTML = z; zhBox.appendChild(p);
+  });
+
+  /* ---------- 渲染：对话 ---------- */
+  var dBox = document.getElementById('dialogue');
+  DATA.dialogue.forEach(function (d) {
+    var row = document.createElement('div');
+    row.className = 'dline'; row.dataset.sent = d.k;
+    row.innerHTML = pbtn(d.k, '播放本句') +
+      '<div class="dtext"><span class="who ' + d.who.toLowerCase() + '">' + esc(d.who) + '</span>' + d.html + '</div>';
+    dBox.appendChild(row);
+  });
+
+  /* ---------- 渲染：IELTS（可多题） ---------- */
+  var ieltsList = document.getElementById('ielts-list');
+  if (!DATA.ielts.length) {
+    document.getElementById('ielts-section').style.display = 'none';
+  }
+  DATA.ielts.forEach(function (item) {
+    var qa = document.createElement('div');
+    qa.className = 'qa';
+    qa.innerHTML = '<div class="qline" data-sent="' + item.k + '">' +
+      pbtn(item.k, '播放题目') +
+      '<div><span class="q-label">Question · 题目</span><span class="q-text">' + item.question_text + '</span></div>' +
+      '</div><div class="sub-label">Sample Answer · 参考回答</div>';
+    var ans = document.createElement('div');
+    ans.className = 'story';
+    item.sents.forEach(function (s) {
+      var span = document.createElement('span');
+      span.className = 'sent'; span.dataset.sent = s.k;
+      span.innerHTML = pbtn(s.k, '播放本句') + '<span class="stext">' + s.html + '</span> ';
+      ans.appendChild(span);
+    });
+    qa.appendChild(ans);
+    ieltsList.appendChild(qa);
+  });
+
+  document.getElementById('clip-n').textContent = Object.keys(CLIPS).length;
+
+  /* ---------- 索引：clip key → 高亮元素（一个词可能在多处出现） ---------- */
+  var nodes = {};
+  document.querySelectorAll('[data-clip]:not(.pbtn):not(.kw), [data-sent]').forEach(function (el) {
+    var key = el.dataset.clip || el.dataset.sent;
+    if (!key || !CLIPS[key]) return;
+    (nodes[key] = nodes[key] || []).push(el);
+  });
+  document.querySelectorAll('.kw.playable[data-clip]').forEach(function (el) {
+    var key = el.dataset.clip;
+    if (!CLIPS[key]) return;
+    (nodes[key] = nodes[key] || []).push(el);
+  });
+
+  /* ---------- 播放器 ---------- */
+  var audio = new Audio();
+  audio.preload = 'auto';
+  var curKey = null;
+  var rate = 1;
+  var auto = null;
+  var playSeq = 0;
+
+  function setActive(key) {
+    document.querySelectorAll('.is-playing,.is-paused').forEach(function (el) { el.classList.remove('is-playing', 'is-paused'); });
+    (nodes[key] || []).forEach(function (el) { el.classList.add('is-playing'); });
+  }
+  function clearActive() {
+    document.querySelectorAll('.is-playing,.is-paused').forEach(function (el) { el.classList.remove('is-playing', 'is-paused'); });
+  }
+  function markPaused(key) {
+    (nodes[key] || []).forEach(function (el) { el.classList.remove('is-playing'); el.classList.add('is-paused'); });
+  }
+  function markPlaying(key) {
+    (nodes[key] || []).forEach(function (el) { el.classList.remove('is-paused'); el.classList.add('is-playing'); });
+  }
+
+  function startClip(key) {
+    var src = CLIPS[key];
+    if (!src) return;
+    playSeq++;
+    audio.pause();
+    audio.src = src;
+    audio.playbackRate = rate;
+    curKey = key;
+    setActive(key);
+    var p = audio.play();
+    if (p && p.catch) {
+      p.catch(function () { /* 自动播放被拦截时静默失败，用户再点一次即可 */ });
+    }
+  }
+
+  function stopAuto() {
+    if (!auto) return;
+    auto.btn.classList.remove('on');
+    auto.btn.querySelector('.label').textContent = auto.label;
+    auto = null;
+  }
+
+  function playAutoStep() {
+    if (!auto) return;
+    if (auto.idx >= auto.keys.length) {
+      stopAuto();
+      curKey = null;
+      clearActive();
+      return;
+    }
+    startClip(auto.keys[auto.idx]);
+  }
+
+  function toggleAuto(btn, keys, label) {
+    if (auto && auto.btn === btn) {
+      stopAuto();
+      audio.pause();
+      curKey = null;
+      clearActive();
+      return;
+    }
+    stopAuto();
+    auto = { keys: keys, idx: 0, btn: btn, label: label };
+    btn.classList.add('on');
+    btn.querySelector('.label').textContent = '停止连播';
+    playAutoStep();
+  }
+
+  audio.addEventListener('ended', function () {
+    if (auto) {
+      auto.idx++;
+      playAutoStep();
+    } else {
+      curKey = null;
+      clearActive();
+    }
+  });
+  audio.addEventListener('error', function () {
+    if (auto) { stopAuto(); }
+    curKey = null;
+    clearActive();
+  });
+
+  function onClipClick(key) {
+    if (!CLIPS[key]) return;
+    var wasAuto = !!auto;
+    if (auto) { stopAuto(); }
+    if (!wasAuto && curKey === key) {
+      if (!audio.paused && !audio.ended) { audio.pause(); markPaused(key); return; }
+      if (audio.paused && !audio.ended) { audio.playbackRate = rate; audio.play(); markPlaying(key); return; }
+    }
+    startClip(key);
+  }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.pbtn[data-clip]');
+    if (btn) {
+      e.preventDefault();
+      e.stopPropagation();
+      onClipClick(btn.dataset.clip);
+      return;
+    }
+    var kw = e.target.closest('.kw.playable[data-clip]');
+    if (kw) {
+      e.preventDefault();
+      e.stopPropagation();
+      onClipClick(kw.dataset.clip);
+      return;
+    }
+    var card = e.target.closest('.wcard[data-clip]');
+    if (card) {
+      e.preventDefault();
+      onClipClick(card.dataset.clip);
+      return;
+    }
+    var autoBtn = e.target.closest('.auto-btn');
+    if (autoBtn) {
+      if (autoBtn.id === 'auto-story') toggleAuto(autoBtn, DATA.story.paras.reduce(function (a, p) { return a.concat(p.map(function (s) { return s.k; })); }, []), '连播故事');
+      else if (autoBtn.id === 'auto-dialogue') toggleAuto(autoBtn, DATA.dialogue.map(function (d) { return d.k; }), '连播对话');
+      return;
+    }
+    var zhBtn = e.target.closest('#zh-btn');
+    if (zhBtn) {
+      var on = zhBox.classList.toggle('show');
+      zhBtn.classList.toggle('on', on);
+      zhBtn.textContent = on ? '隐藏中文译文' : '显示中文译文';
+    }
+  });
+
+  /* ---------- 语速 ---------- */
+  document.querySelectorAll('.speed button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      rate = parseFloat(b.dataset.rate);
+      document.querySelectorAll('.speed button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      audio.playbackRate = rate;
+    });
+  });
+
+  /* 空格 = 暂停 / 继续（焦点不在按钮上时） */
+  document.addEventListener('keydown', function (e) {
+    if (e.code !== 'Space') return;
+    var t = e.target.tagName;
+    if (t === 'INPUT' || t === 'TEXTAREA' || t === 'BUTTON') return;
+    if (!curKey) return;
+    e.preventDefault();
+    onClipClick(curKey);
+  });
+})();
+</script>
+</body>
+</html>
