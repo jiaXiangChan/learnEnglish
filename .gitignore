@@ -6,8 +6,7 @@ __pycache__/
 venv/
 
 # 构建产物（可重新生成，上传服务器用，不入库）
-dist/*
-!dist/.gitkeep
+dist/
 
 # 构建中间产物（lesson.json / words.json / clips.json / 16k wav）
 .cache/
