@@ -111,27 +111,32 @@
 
   /* ---------- 单词 / 短语卡片 ---------- */
   .deck-wrap{display:flex;justify-content:center;padding-top:4px}
-  .deck{position:relative;width:min(520px,100%);height:336px}
+  .deck{position:relative;width:min(520px,100%);height:336px;animation:cardIn .28s cubic-bezier(.2,.8,.2,1)}
   .ghost{position:absolute;inset:0;border-radius:24px;background:var(--lilac);border:1px solid var(--line)}
   .ghost.g1{transform:translateY(10px) scale(.96);opacity:.7}
   .ghost.g2{transform:translateY(20px) scale(.92);opacity:.4}
   .fcard{
     position:absolute;inset:0;border-radius:24px;cursor:pointer;perspective:1400px;user-select:none;-webkit-user-select:none;
-    animation:cardIn .28s cubic-bezier(.2,.8,.2,1);
   }
   @keyframes cardIn{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:none}}
-  .fcard-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.9,.3,1)}
+  /* iOS Safari 对 backface-visibility 支持不稳定：改为在翻到 90°（卡片侧立不可见）的瞬间显式切换正反面，
+     不再依赖背面隐藏，避免正反两面文字重叠/镜像 */
+  .fcard-inner{position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .5s cubic-bezier(.42,0,.58,1)}
   .fcard.flipped .fcard-inner{transform:rotateY(180deg)}
   .face{
     position:absolute;inset:0;border-radius:24px;padding:22px 24px;display:flex;flex-direction:column;
     backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
     border:1px solid var(--line);background:var(--white);box-shadow:0 18px 46px rgba(60,52,137,.11);
+    opacity:1;visibility:visible;
+    transition:opacity 0s linear .25s,visibility 0s linear .25s;
   }
   .face.front::after{
     content:"";position:absolute;right:-70px;top:-80px;width:210px;height:210px;border-radius:50%;
     background:radial-gradient(circle,rgba(239,159,39,.13),transparent 68%);pointer-events:none;
   }
-  .face.back{transform:rotateY(180deg);background:linear-gradient(165deg,#F3F0FE 0%,var(--lilac) 100%);border-color:#DCD6F4}
+  .face.back{transform:rotateY(180deg);background:linear-gradient(165deg,#F3F0FE 0%,var(--lilac) 100%);border-color:#DCD6F4;opacity:0;visibility:hidden}
+  .fcard.flipped .face.front{opacity:0;visibility:hidden}
+  .fcard.flipped .face.back{opacity:1;visibility:visible}
   .card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:1.2px;color:var(--haze);position:relative;z-index:1}
   .pos-pill{font-family:var(--sans);border:1px solid var(--ghost);border-radius:999px;padding:2px 9px;font-size:10.5px;color:var(--deep-haze);background:var(--white);letter-spacing:.3px}
   .front-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;position:relative;z-index:1;min-height:0}
@@ -436,6 +441,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+    .fcard-inner,.face{transition:none!important}
   }
 </style>
 </head>

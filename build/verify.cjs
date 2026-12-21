@@ -91,14 +91,18 @@ async function setSaved(page, state) {
   check('四步步骤条与头部', await page.locator('.rail-step').count() === 4 && (await page.locator('.session-title h1').innerText()).includes('Kitchen'));
   check('初始进度 1 / 4', (await page.locator('.session-progress b').innerText()).replace(/\s+/g, '') === '1/4');
 
-  await page.locator('.fcard').click({ position: { x: 260, y: 80 } });
-  await page.waitForTimeout(600);
-  check('轻点卡片翻面显示中文', await page.locator('.fcard.flipped').count() === 1 && (await page.locator('.face.back .back-zh').innerText()).includes('炊具'));
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'desktop-01-word-back.png') });
-
   await page.locator('.speak-btn[data-clip="w0"]').click();
   await page.waitForTimeout(150);
   check('单词卡发音按钮可点读', await page.locator('.speak-btn[data-clip="w0"].is-playing').count() === 1);
+
+  await page.locator('.fcard').click({ position: { x: 260, y: 80 } });
+  await page.waitForTimeout(650);
+  check('轻点卡片翻面显示中文', await page.locator('.fcard.flipped').count() === 1 && (await page.locator('.face.back .back-zh').innerText()).includes('炊具'));
+  check('翻面后仅显示背面（正面隐藏）', await page.locator('.face.front').evaluate(el => getComputedStyle(el).visibility) === 'hidden' && await page.locator('.face.back').evaluate(el => getComputedStyle(el).visibility) === 'visible');
+  await page.locator('.fcard').click({ position: { x: 260, y: 80 } });
+  await page.waitForTimeout(650);
+  check('再点翻回正面（背面隐藏）', await page.locator('.fcard.flipped').count() === 0 && await page.locator('.face.front').evaluate(el => getComputedStyle(el).visibility) === 'visible' && await page.locator('.face.back').evaluate(el => getComputedStyle(el).visibility) === 'hidden');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'desktop-01-word-front.png') });
 
   await page.locator('[data-action="card-again"]').click();
   await page.waitForTimeout(80);
