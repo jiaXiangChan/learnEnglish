@@ -146,8 +146,14 @@ def parse_dialogue(part4: str) -> list[dict]:
     if m_en:
         part4 = part4[m_en.end():]
     m_zh = re.search(r"^###\s+\*\*中文翻译\*\*\s*$", part4, re.M)
+    zh_zone = ""
     if m_zh:
+        zh_zone = part4[m_zh.end():]
         part4 = part4[:m_zh.start()]
+        m_stop = re.search(r"^#{1,3}\s+", zh_zone, re.M)
+        if m_stop:
+            zh_zone = zh_zone[:m_stop.start()]
+
     dialogue = []
     for line in part4.splitlines():
         m = re.match(r"^\*\*([A-Za-z][A-Za-z .'’-]*):\*\*\s*(.+)$", line.strip())
@@ -157,6 +163,20 @@ def parse_dialogue(part4: str) -> list[dict]:
         if speaker.lower() == "scene":  # 舞台说明不是台词
             continue
         dialogue.append({"speaker": speaker, "text": m.group(2).strip()})
+
+    # 可选的中文翻译：**名字：** 中文（兼容半角冒号）；按顺序配对同名说话人
+    if zh_zone:
+        zh_lines = []
+        for line in zh_zone.splitlines():
+            mz = re.match(r"^\*\*([^*]+?)[：:]\*\*\s*(.+)$", line.strip())
+            if mz:
+                name = mz.group(1).strip()
+                if name.lower() in ("场景", "scene"):
+                    continue
+                zh_lines.append((name, mz.group(2).strip()))
+        for i, item in enumerate(dialogue):
+            if i < len(zh_lines) and zh_lines[i][0].lower() == item["speaker"].lower():
+                item["zh"] = zh_lines[i][1]
     return dialogue
 
 

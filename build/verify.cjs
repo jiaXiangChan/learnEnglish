@@ -1,23 +1,28 @@
-/* 无头浏览器交互检查：加载构建出的课页，模拟点击并确认播放逻辑正常。
+/* 无头浏览器交互检查：四关学习页 + 课程索引页。
  *
  * 用法：
- *   node build/verify.cjs dist/006/index.html [--shots /tmp/shots]
+ *   node build/verify.cjs dist/005/index.html [--shots /tmp/shots] [--index dist/index.html]
  *
  * 环境变量：
- *   PLAYWRIGHT_CORE  playwright-core 模块路径（默认沿用本机已装的路径）
+ *   PLAYWRIGHT_CORE  playwright-core 模块路径
  *   CHROME_PATH      Chromium 可执行文件路径
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 const htmlPath = process.argv[2];
 if (!htmlPath) {
-  console.error('usage: node build/verify.cjs <index.html> [--shots <dir>]');
+  console.error('usage: node build/verify.cjs <index.html> [--shots <dir>] [--index <index.html>]');
   process.exit(2);
 }
-const shotsIdx = process.argv.indexOf('--shots');
-const SHOTS = shotsIdx > -1 ? process.argv[shotsIdx + 1] : null;
+const argVal = (flag) => {
+  const i = process.argv.indexOf(flag);
+  return i > -1 ? process.argv[i + 1] : null;
+};
+const SHOTS = argVal('--shots');
+const INDEX_PATH = argVal('--index') || path.join(path.dirname(htmlPath), '..', 'index.html');
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 function loadPlaywright() {
@@ -31,162 +36,235 @@ function loadPlaywright() {
   }
   throw new Error('找不到 playwright-core，可用 PLAYWRIGHT_CORE 指定路径');
 }
-
-const { chromium } = loadPlaywright();
 const EXE_CANDIDATES = [
   process.env.CHROME_PATH,
   path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-mac-arm64/chrome-headless-shell'),
 ].filter(Boolean);
 const EXE = EXE_CANDIDATES.find((p) => fs.existsSync(p));
+const { chromium } = loadPlaywright();
+
+const LESSON_KEY = 'wayne-study:v1:005';
+const SAVED_STORY_ZH = {
+  v: 1, stage: 2, maxStage: 2, done: [true, true, false, false], showZh: true, completed: false,
+  decks: [
+    { queue: [], total: 20, passed: 20, again: 0, finished: true, flipped: false },
+    { queue: [], total: 10, passed: 10, again: 0, finished: true, flipped: false },
+  ],
+};
+const SAVED_DIALOGUE = {
+  v: 1, stage: 3, maxStage: 3, done: [true, true, true, false], showZh: false, completed: false,
+  decks: SAVED_STORY_ZH.decks,
+};
+const SAVED_COMPLETE = {
+  v: 1, stage: 3, maxStage: 3, done: [true, true, true, true], showZh: false, completed: true,
+  decks: SAVED_STORY_ZH.decks,
+};
+
+async function setSaved(page, state) {
+  await page.evaluate(([key, val]) => {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }, [LESSON_KEY, state]);
+  await page.reload();
+  await page.waitForTimeout(140);
+}
 
 (async () => {
   const browser = await chromium.launch({ executablePath: EXE, headless: true });
-  const page = await browser.newPage({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 2 });
-  const errors = [];
   let failed = false;
   const check = (name, ok, detail) => {
     console.log((ok ? 'PASS' : 'FAIL') + ' ' + name + (detail ? ' ' + detail : ''));
     if (!ok) failed = true;
   };
+
+  /* ================= 桌面：完整四关流程 ================= */
+  const ctx = await browser.newContext({ viewport: { width: 980, height: 1240 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = [];
   page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('CONSOLE: ' + m.text()); });
 
-  await page.addInitScript(() => {
-    const Orig = window.Audio;
-    window.__plays = [];
-    window.Audio = function (...a) {
-      const inst = new Orig(...a);
-      window.__audio = inst;
-      const origPlay = inst.play.bind(inst);
-      inst.play = function () {
-        window.__plays.push({ t: Date.now(), src: (inst.src || '').slice(-40), rate: inst.playbackRate });
-        return origPlay();
-      };
-      return inst;
-    };
-    window.Audio.prototype = Orig.prototype;
-  });
+  const lessonUrl = pathToFileURL(path.resolve(htmlPath)).href;
+  await page.goto(lessonUrl);
+  await page.waitForTimeout(180);
 
-  await page.goto('file://' + path.resolve(htmlPath));
+  check('初始进入第 1 关单词卡', await page.locator('.fcard').count() === 1 && await page.locator('.big-word').innerText() === 'utensil');
+  check('四步步骤条与头部', await page.locator('.rail-step').count() === 4 && (await page.locator('.session-title h1').innerText()).includes('Kitchen'));
+  check('初始进度 1 / 4', (await page.locator('.session-progress b').innerText()).replace(/\s+/g, '') === '1/4');
+
+  await page.locator('.fcard').click({ position: { x: 260, y: 80 } });
   await page.waitForTimeout(600);
+  check('轻点卡片翻面显示中文', await page.locator('.fcard.flipped').count() === 1 && (await page.locator('.face.back .back-zh').innerText()).includes('炊具'));
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'desktop-01-word-back.png') });
 
-  const counts = await page.evaluate(() => ({
-    words: document.querySelectorAll('.wcard:not(.phrase)').length,
-    phrases: document.querySelectorAll('.wcard.phrase').length,
-    sents: document.querySelectorAll('.sent').length,
-    dlines: document.querySelectorAll('.dline').length,
-    kws: document.querySelectorAll('.kw.playable').length,
-    ielts: document.querySelectorAll('.qline').length,
-    clipN: document.getElementById('clip-n').textContent,
-    bodyH: document.body.scrollHeight,
-  }));
-  console.log('counts', JSON.stringify(counts));
-
-  // 1) 点第一个单词
-  await page.click('.wcard');
+  await page.locator('.speak-btn[data-clip="w0"]').click();
   await page.waitForTimeout(150);
-  let st = await page.evaluate(() => ({
-    playing: [...document.querySelectorAll('.is-playing')].map((e) => e.className),
-    paused: window.__audio && window.__audio.paused,
-    plays: window.__plays.length,
-  }));
-  check('点击单词卡触发播放', st.plays === 1 && st.paused === false, JSON.stringify(st));
+  check('单词卡发音按钮可点读', await page.locator('.speak-btn[data-clip="w0"].is-playing').count() === 1);
 
-  // 2) 点故事第一句按钮
-  await page.waitForTimeout(900);
-  await page.click('.sent .pbtn');
-  await page.waitForTimeout(200);
-  st = await page.evaluate(() => ({
-    playing: [...document.querySelectorAll('.is-playing')].map((e) => e.dataset.sent),
-    paused: window.__audio.paused, plays: window.__plays.length,
-  }));
-  check('点击句子按钮触发播放', st.plays >= 2 && st.playing.includes('s0'), JSON.stringify(st));
+  await page.locator('[data-action="card-again"]').click();
+  await page.waitForTimeout(80);
+  check('还不熟会重排到队尾', await page.locator('.big-word').innerText() === 'countertop' && (await page.locator('.deck-progress').innerText()).includes('0 / 20'));
 
-  // 3) 连播故事：等待自动切到下一句
-  await page.click('#auto-story');
-  await page.waitForTimeout(300);
-  const autoOn = await page.evaluate(() => document.getElementById('auto-story').classList.contains('on'));
-  let seq = [];
-  for (let i = 0; i < 6; i++) {
-    await page.waitForTimeout(1000);
-    seq.push(await page.evaluate(() => {
-      const el = document.querySelector('.sent.is-playing');
-      return el ? el.dataset.sent : null;
-    }));
+  for (let i = 0; i < 20; i++) {
+    await page.locator('[data-action="card-know"]').click();
+    await page.waitForTimeout(15);
   }
-  check('连播故事自动推进', autoOn && new Set(seq.filter(Boolean)).size >= 2, 'seq=' + JSON.stringify(seq));
-  await page.click('#auto-story');
-  await page.waitForTimeout(150);
-  st = await page.evaluate(() => ({ autoOn: document.getElementById('auto-story').classList.contains('on'), paused: window.__audio.paused }));
-  check('停止连播', st.autoOn === false && st.paused === true, JSON.stringify(st));
+  await page.waitForTimeout(80);
+  check('20 张单词过完出现过关卡', await page.locator('.done-card h3').innerText() === '单词过关');
+  check('单词过关卡带进入短语按钮', (await page.locator('.done-card [data-action="next-stage"]').innerText()).includes('进入 短语'));
 
-  // 4) 语速
-  await page.click('.speed button[data-rate="0.75"]');
-  if (counts.phrases > 0) await page.click('.wcard.phrase');
-  else await page.click('.wcard');
+  await page.locator('.done-card [data-action="next-stage"]').click();
+  await page.waitForTimeout(120);
+  check('第 2 关进入短语卡', (await page.locator('.stage-title').innerText()).includes('短语') && await page.locator('.big-word.phrase').innerText() === 'prepare a meal from scratch');
+  check('第 2 关进度 2 / 4', (await page.locator('.session-progress b').innerText()).replace(/\s+/g, '') === '2/4');
+  for (let i = 0; i < 10; i++) {
+    await page.locator('[data-action="card-know"]').click();
+    await page.waitForTimeout(15);
+  }
+  await page.waitForTimeout(80);
+  check('10 张短语过完出现过关卡', await page.locator('.done-card h3').innerText() === '短语过关');
+
+  await page.locator('.done-card [data-action="next-stage"]').click();
+  await page.waitForTimeout(120);
+  check('第 3 关故事一段一卡：9 段 / 22 句', await page.locator('.para-card').count() === 9 && await page.locator('.para-card .sent').count() === 22);
+  check('故事第 1 张卡标题与正文', (await page.locator('.para-card').first().innerText()).includes('PARAGRAPH 01') && (await page.locator('.para-card .sent').first().innerText()).includes('On Saturday afternoon'));
+  check('故事默认隐藏中文译文卡片', !(await page.locator('.story-list.show-zh').count()));
+
+  await page.locator('.para-card .sent').first().click();
+  await page.waitForTimeout(150);
+  check('点故事句子可播放整句', await page.locator('.para-card .sent.is-playing').count() >= 1);
+
+  const kw = page.locator('.kw.playable').first();
+  const kwKey = await kw.getAttribute('data-clip');
+  await kw.click();
+  await page.waitForTimeout(150);
+  check('点高亮词可播放单词并弹中文释义', await page.locator(`.kw.playable[data-clip="${kwKey}"].is-playing`).count() >= 1 && await page.locator('#tip').isVisible() && (await page.locator('#tip').innerText()).length > 0);
+
+  await page.locator('[data-action="toggle-zh"]').click();
   await page.waitForTimeout(100);
-  st = await page.evaluate(() => ({ rate: window.__audio.playbackRate }));
-  check('语速 0.75x 生效', Math.abs(st.rate - 0.75) < 0.01, JSON.stringify(st));
-  await page.click('.speed button[data-rate="1"]');
+  const zhVisible = await page.locator('.para-card .para-zh').first().isVisible();
+  const zhText = await page.locator('.para-card .para-zh').first().innerText();
+  check('故事译文开关：一段一卡内显示中文', zhVisible && zhText.includes('周六下午') && zhText.includes('开始之前'));
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'desktop-02-story-zh.png'), fullPage: true });
 
-  // 5) 句子里的加粗词
-  await page.waitForTimeout(1600);
-  const kw = await page.$('.kw.playable');
-  if (kw) {
-    await kw.click();
-    await page.waitForTimeout(120);
-    st = await page.evaluate(() => ({
-      cls: [...document.querySelectorAll('.is-playing')].map((e) => e.tagName + '.' + e.className),
-      playing: !window.__audio.paused,
-    }));
-    check('加粗词点读', st.cls.some((c) => c.includes('kw')) && st.playing, JSON.stringify(st));
-  } else {
-    console.log('SKIP 加粗词点读（页面无 .kw.playable）');
-  }
+  await page.locator('.para-play').first().click();
+  await page.waitForTimeout(160);
+  check('段落「播放本段」可连播', await page.locator('.para-play.on').count() === 1 && await page.locator('.para-card .sent').first().evaluate((el) => el.classList.contains('is-playing')));
+  await page.locator('.para-play').first().click();
+  await page.waitForTimeout(80);
+  check('再次点击停止连播', await page.locator('.para-play.on').count() === 0);
 
-  // 6) 译文开关
-  await page.click('#zh-btn');
-  st = await page.evaluate(() => ({ shown: document.getElementById('zh').classList.contains('show'), paras: document.querySelectorAll('#zh p').length }));
-  check('译文开关', st.shown && st.paras > 0, JSON.stringify(st));
-  await page.click('#zh-btn');
-
-  // 7) 对白 / IELTS
-  await page.waitForTimeout(900);
-  await page.click('.dline .pbtn');
+  await page.locator('[data-action="finish-story"]').click();
+  await page.waitForTimeout(160);
+  check('第 4 关进入对话：22 轮', await page.locator('.turn').count() === 22 && (await page.locator('.turn').first().innerText()).includes('Daniel, could you help me'));
+  check('005 对话无中文时不显示翻译开关', await page.locator('.dlg [data-action="toggle-zh"]').count() === 0);
+  await page.locator('.turn').first().click();
   await page.waitForTimeout(150);
-  st = await page.evaluate(() => ({ playing: [...document.querySelectorAll('.dline.is-playing')].map((e) => e.dataset.sent) }));
-  check('对白行点播', st.playing.length === 1, JSON.stringify(st));
+  check('点对话句子可播放', await page.locator('.turn.is-playing').count() === 1);
 
-  await page.click('#auto-dialogue');
-  await page.waitForTimeout(1200);
-  await page.click('#auto-dialogue');
+  await page.locator('.fab').click();
+  await page.waitForTimeout(120);
+  check('右下角打开本课词汇抽屉', await page.locator('.sheet').isVisible() && await page.locator('.vocab-row').count() === 20);
+  await page.locator('.vocab-row').first().click();
+  await page.waitForTimeout(150);
+  check('词汇抽屉单词可点读', await page.locator('.vocab-row.is-playing').count() === 1);
+  await page.locator('.sheet [data-action="sheet-tab"][data-tab="phrases"]').click();
+  await page.waitForTimeout(100);
+  check('词汇抽屉可切到短语', await page.locator('.vocab-row').count() === 10 && (await page.locator('.vlist').innerText()).includes('prepare a meal from scratch'));
+  await page.locator('.sheet [data-action="close-vocab"]').click();
+  await page.waitForTimeout(100);
+  check('词汇抽屉可关闭', await page.locator('.sheet').count() === 0);
 
-  if (counts.ielts > 0) {
-    await page.waitForTimeout(600);
-    await page.click('.qline .pbtn');
-    await page.waitForTimeout(150);
-    st = await page.evaluate(() => ({ playing: [...document.querySelectorAll('.qline.is-playing')].length }));
-    check('IELTS 题目点播', st.playing === 1, JSON.stringify(st));
-  }
+  await page.locator('[data-action="finish-lesson"]').click();
+  await page.waitForTimeout(160);
+  check('四关走完显示完成页', await page.locator('.complete-card h2').innerText() === '四关都走完了');
+  check('完成页含加练区 IELTS 1 题', await page.locator('.bonus .qa').count() === 1 && (await page.locator('.bonus').innerText()).includes('Do you enjoy cooking?'));
+  check('完成页加练区 4 句参考回答', await page.locator('.bonus .answer .sent').count() === 4);
+  await page.locator('.bonus .qrow').click();
+  await page.waitForTimeout(150);
+  check('加练区题目可点读', await page.locator('.bonus .qrow.is-playing').count() === 1);
+  await page.locator('.bonus .answer .sent').first().click();
+  await page.waitForTimeout(150);
+  check('加练区回答句子可点读', await page.locator('.bonus .answer .sent.is-playing').count() >= 1);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'desktop-03-complete.png'), fullPage: true });
 
-  // 8) 截图（可选）
+  await page.reload();
+  await page.waitForTimeout(160);
+  check('刷新后本地进度仍停在完成页', await page.locator('.complete-card h2').innerText() === '四关都走完了');
+  await page.locator('[data-action="restart"]').click();
+  await page.waitForTimeout(140);
+  check('再走一遍回到第 1 关', await page.locator('.fcard').count() === 1 && await page.locator('.big-word').innerText() === 'utensil');
+
   if (SHOTS) {
-    await page.click('.wcard');
-    await page.waitForTimeout(120);
-    await page.screenshot({ path: path.join(SHOTS, 'preview-top-playing.png') });
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: path.join(SHOTS, 'preview-full.png'), fullPage: true });
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-00-words-front.png') });
+    await setSaved(page, SAVED_STORY_ZH);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-story.png'), fullPage: true });
+    await setSaved(page, SAVED_COMPLETE);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-complete.png'), fullPage: true });
+    await page.evaluate((k) => localStorage.removeItem(k), LESSON_KEY);
   }
 
-  // 9) 移动端：无横向溢出、可点击区域正常
-  const m = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  await m.goto('file://' + path.resolve(htmlPath));
-  await m.waitForTimeout(400);
-  const overflow = await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  check('移动端 390px 无横向溢出', overflow === false);
-  if (SHOTS) await m.screenshot({ path: path.join(SHOTS, 'preview-mobile.png') });
+  check('桌面流程无 JS 报错', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await ctx.close();
 
-  check('无页面错误', errors.length === 0, errors.length ? JSON.stringify(errors) : '');
+  /* ================= 移动端：390px 无溢出 + 各阶段截图 ================= */
+  const mctx = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+  });
+  const mp = await mctx.newPage();
+  const merrors = [];
+  mp.on('pageerror', (e) => merrors.push('PAGEERROR: ' + e.message));
+  mp.on('console', (m) => { if (m.type() === 'error') merrors.push('CONSOLE: ' + m.text()); });
+  await mp.goto(lessonUrl);
+  await mp.waitForTimeout(180);
+
+  const noOverflow = async (label) => {
+    const r = await mp.evaluate(() => ({
+      vw: window.innerWidth,
+      sw: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    }));
+    check('移动端无横向溢出 · ' + label, r.sw <= r.vw + 1, `scrollW=${r.sw} vw=${r.vw}`);
+  };
+  await noOverflow('单词卡');
+  if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-01-words.png') });
+
+  await mp.locator('.fcard').click({ position: { x: 180, y: 70 } });
+  await mp.waitForTimeout(550);
+  if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-02-word-back.png') });
+  await noOverflow('单词卡背面');
+
+  await setSaved(mp, SAVED_STORY_ZH);
+  await noOverflow('故事卡片');
+  if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-03-story.png') });
+
+  await setSaved(mp, SAVED_DIALOGUE);
+  await noOverflow('对话');
+  if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-04-dialogue.png') });
+
+  await setSaved(mp, SAVED_COMPLETE);
+  await noOverflow('完成页与加练区');
+  if (SHOTS) await mp.screenshot({ path: path.join(SHOTS, 'mobile-05-complete.png'), fullPage: true });
+
+  check('移动端无 JS 报错', merrors.length === 0, merrors.slice(0, 3).join(' | '));
+  await mctx.close();
+
+  /* ================= 课程索引页 ================= */
+  if (fs.existsSync(INDEX_PATH)) {
+    const ictx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const ip = await ictx.newPage();
+    const ierrs = [];
+    ip.on('pageerror', (e) => ierrs.push('PAGEERROR: ' + e.message));
+    const idxUrl = pathToFileURL(path.resolve(INDEX_PATH)).href;
+    await ip.goto(idxUrl);
+    await ip.waitForTimeout(150);
+    check('索引页列出课程卡片', await ip.locator('.lesson-card').count() === 1 && (await ip.locator('.lesson-card').innerText()).includes('Kitchen'));
+    check('索引页卡片链接指向 ./005/', await ip.locator('.lesson-card').first().getAttribute('href') === './005/');
+    const r = await ip.evaluate(() => ({ vw: window.innerWidth, sw: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) }));
+    check('索引页移动端无横向溢出', r.sw <= r.vw + 1, `scrollW=${r.sw} vw=${r.vw}`);
+    check('索引页无 JS 报错', ierrs.length === 0, ierrs.slice(0, 2).join(' | '));
+    if (SHOTS) await ip.screenshot({ path: path.join(SHOTS, 'mobile-00-index.png'), fullPage: true });
+    await ictx.close();
+  }
+
   await browser.close();
   process.exit(failed ? 1 : 0);
 })();

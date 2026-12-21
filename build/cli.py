@@ -118,7 +118,10 @@ def main():
     out_html = dist_dir / "index.html"
     render_page(lesson, clips, args.template, str(out_html))
     print(f"[6/6] 页面完成：{out_html}")
-    print(f"\n产物目录：{dist_dir}（把该目录内容放到静态站点的对应路径即可）")
+
+    from render_index import render_index
+    render_index(dist_dir.parent, ROOT / "templates" / "index.html")
+    print(f"\n产物目录：{dist_dir}（把 dist 内容上传到静态站点根目录即可）")
 
 
 if __name__ == "__main__":

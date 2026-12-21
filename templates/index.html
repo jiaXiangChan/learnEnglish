@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>学习中心 · 英语课学习页</title>
+<style>
+  :root{
+    --ink:#1C1B2A; --violet:#3C3489; --violet-mid:#534AB7; --lilac:#EFEDFB; --lilac-deep:#E6E2F8;
+    --ghost:#DCD8F0; --haze:#908DA3; --deep-haze:#5F5C6E; --paper:#F7F5F0; --white:#fff;
+    --line:#E4DFD2; --gold:#EF9F27; --gold-deep:#B0761A; --gold-soft:#F4D9A8; --gold-bg:#FBF4E6;
+    --sans:"PingFang SC","PingFangSC-Light","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Songti SC","Times New Roman",serif;
+    --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh; background:radial-gradient(920px 480px at 50% -200px,#E8E3FA 0%,rgba(232,227,250,0) 70%),var(--paper);
+    color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.75;
+    -webkit-font-smoothing:antialiased; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  }
+  a{color:inherit;text-decoration:none;touch-action:manipulation}
+  .page{max-width:920px;margin:0 auto;padding:0 24px calc(56px + env(safe-area-inset-bottom))}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0 10px}
+  .brand{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:2.4px;color:var(--deep-haze);font-weight:600}
+  .brand-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px rgba(239,159,39,.6)}
+  .brand-slash{color:var(--gold);margin:0 1px}
+  .brand em{font-style:normal;color:var(--haze);font-weight:500;letter-spacing:2px}
+
+  .hero{padding:34px 0 26px}
+  .eyebrow{font-size:10.5px;letter-spacing:2.8px;color:var(--gold-deep);font-weight:600;text-transform:uppercase;margin-bottom:10px}
+  .hero h1{font-family:var(--serif);font-size:40px;font-weight:600;letter-spacing:.4px;line-height:1.2;margin:0 0 12px}
+  .lede{max-width:600px;color:var(--deep-haze);font-size:14px;line-height:1.9;margin:0}
+  .lede b{color:var(--violet);font-weight:600}
+  .flow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:18px;font-size:11.5px;color:var(--haze)}
+  .flow .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--white);border:1px solid var(--line);color:var(--deep-haze);letter-spacing:.2px}
+  .flow .chip i{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--gold-deep)}
+  .flow .arr{color:var(--gold);font-size:12px}
+  .flow .chip.extra{background:var(--gold-bg);border-color:var(--gold-soft);color:var(--gold-deep)}
+
+  .list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .list-head h2{font-family:var(--serif);font-size:20px;font-weight:600;margin:0;letter-spacing:.3px}
+  .list-head span{font-family:var(--mono);font-size:11px;color:var(--haze);letter-spacing:1px}
+
+  .lesson-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .lesson-card{
+    position:relative;display:flex;flex-direction:column;min-height:248px;padding:22px 22px 18px;
+    background:var(--white);border:1px solid var(--line);border-radius:20px;
+    box-shadow:0 10px 28px rgba(60,52,137,.05);
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  .lesson-card:hover{transform:translateY(-3px);border-color:#CFC8EC;box-shadow:0 18px 40px rgba(60,52,137,.11)}
+  .lesson-card.is-done{border-color:var(--gold-soft);background:linear-gradient(175deg,#FFFDF8 0%,var(--white) 40%)}
+  .lesson-card.is-done::before{
+    content:"";position:absolute;left:0;top:22px;bottom:22px;width:3px;border-radius:0 3px 3px 0;background:var(--gold);
+  }
+  .lc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .lc-no{font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;color:var(--gold-deep);font-weight:600}
+  .lc-status{font-size:11px;color:var(--haze);letter-spacing:.3px;white-space:nowrap}
+  .lesson-card.is-doing .lc-status{color:var(--violet-mid)}
+  .lesson-card.is-done .lc-status{color:var(--gold-deep);font-weight:600}
+  .lesson-card h2{font-family:var(--serif);font-size:25px;font-weight:600;line-height:1.3;margin:0 0 8px;letter-spacing:.2px}
+  .lesson-card h2 span{font-family:var(--sans);font-size:14px;color:var(--haze);font-weight:400;margin-left:7px;letter-spacing:1px}
+  .lc-tags{display:flex;flex-wrap:wrap;gap:6px}
+  .lc-tags .chip{font-size:10.5px;color:var(--deep-haze);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+  .lc-stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;padding-top:13px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--haze)}
+  .lc-stats b{font-family:var(--mono);font-size:13px;color:var(--violet);font-weight:600;margin-right:2px}
+  .lc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px}
+  .lc-flow{font-size:11px;color:var(--haze);letter-spacing:.2px}
+  .lc-go{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--lilac);color:var(--violet);font-size:14px;transition:.18s;flex:0 0 auto}
+  .lesson-card:hover .lc-go{background:var(--violet);color:#fff;transform:translateX(2px)}
+
+  .empty{grid-column:1/-1;text-align:center;padding:46px 20px;background:var(--white);border:1px dashed var(--ghost);border-radius:20px}
+  .empty-mark{font-family:var(--serif);font-size:26px;color:var(--gold);letter-spacing:3px;margin-bottom:6px}
+  .empty h2{font-family:var(--serif);font-size:20px;margin:0 0 6px}
+  .empty p{font-size:12.5px;color:var(--haze);margin:0}
+  .empty code{font-family:var(--mono);font-size:11px;background:var(--paper);padding:2px 6px;border-radius:5px;color:var(--violet)}
+
+  footer{margin-top:46px;text-align:center;font-size:10.5px;letter-spacing:2.2px;color:var(--haze);text-transform:uppercase}
+
+  @media (max-width:640px){
+    .page{padding:0 14px calc(44px + env(safe-area-inset-bottom))}
+    .topbar{padding:16px 0 8px}
+    .brand{font-size:10.5px;letter-spacing:1.8px;gap:6px}
+    .hero{padding:24px 0 20px}
+    .eyebrow{font-size:9.5px;letter-spacing:2.2px}
+    .hero h1{font-size:31px;margin-bottom:10px}
+    .lede{font-size:12.5px;line-height:1.8}
+    .flow{gap:5px;margin-top:14px;font-size:10.5px}
+    .flow .chip{padding:3px 9px;gap:4px}
+    .list-head h2{font-size:17px}
+    .lesson-grid{grid-template-columns:1fr;gap:12px}
+    .lesson-card{padding:18px 17px 15px;min-height:224px;border-radius:17px}
+    .lesson-card h2{font-size:22px}
+    .lc-stats{gap:10px;margin-top:12px;padding-top:11px}
+    .lc-flow{font-size:10px}
+    footer{margin-top:34px;font-size:9.5px;letter-spacing:1.8px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span><span>WAYNE</span><span class="brand-slash">/</span><em>ENGLISH</em></div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">LEARNING CENTER</div>
+    <h1>学习中心</h1>
+    <p class="lede">一课分四关：<b>单词卡 → 短语卡 → 故事 → 对话</b>。一次只走一关，先混个脸熟，再到故事和对话里把词真正用起来；学完四关还有可选的 <b>IELTS 加练区</b>。</p>
+    <div class="flow" aria-label="学习流程">
+      <span class="chip"><i>01</i>单词卡</span><span class="arr">→</span>
+      <span class="chip"><i>02</i>短语卡</span><span class="arr">→</span>
+      <span class="chip"><i>03</i>故事</span><span class="arr">→</span>
+      <span class="chip"><i>04</i>对话</span><span class="arr">→</span>
+      <span class="chip extra"><i>+</i>IELTS 加练</span>
+    </div>
+  </section>
+
+  <div class="list-head">
+    <h2>全部课程</h2>
+    <span>__COUNT__ LESSONS</span>
+  </div>
+
+  <section class="lesson-grid" aria-label="课程列表">
+    __CARDS__
+  </section>
+
+  <footer>Wayne / 边学边做 · Think · Build · Create</footer>
+</div>
+
+<script>
+(function () {
+  function readProgress(id) {
+    try {
+      var raw = localStorage.getItem('wayne-study:v1:' + id);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  document.querySelectorAll('.lesson-card').forEach(function (card) {
+    var id = card.dataset.lessonId;
+    var p = readProgress(id);
+    if (!p) return;
+    var el = card.querySelector('[data-status]');
+    if (p.completed) {
+      card.classList.add('is-done');
+      if (el) el.textContent = '已完成 · 再走一遍';
+    } else if (typeof p.stage === 'number') {
+      card.classList.add('is-doing');
+      if (el) el.textContent = '学习中 · 继续第 ' + (p.stage + 1) + ' 关';
+    }
+  });
+})();
+</script>
+</body>
+</html>

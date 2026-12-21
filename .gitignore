@@ -12,6 +12,10 @@ dist/*
 # 构建中间产物（lesson.json / words.json / clips.json / 16k wav）
 .cache/
 
+# 课程源素材（本地保留，不入库）
+lessons/*
+!lessons/.gitkeep
+
 # 本地环境
 .env
 .DS_Store
