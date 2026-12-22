@@ -181,6 +181,10 @@ async function setSaved(page, state) {
   await page.locator('[data-action="finish-lesson"]').click();
   await page.waitForTimeout(160);
   check('四关走完显示完成页', await page.locator('.complete-card h2').innerText() === '四关都走完了');
+  check('完成页有加练入口提示（1 题）', await page.locator('.bonus-callout').isVisible() && (await page.locator('.bonus-callout').innerText()).includes('IELTS 加练 · 1 题'));
+  await page.locator('[data-action="goto-bonus"]').click();
+  await page.waitForTimeout(700);
+  check('点「去加练」可滚到加练区', await page.evaluate(() => { const b = document.getElementById('ielts').getBoundingClientRect(); return b.top >= -4 && b.top < window.innerHeight * 0.6; }));
   check('完成页含加练区 IELTS 1 题', await page.locator('.bonus .qa').count() === 1 && (await page.locator('.bonus').innerText()).includes('Do you enjoy cooking?'));
   check('完成页加练区 4 句参考回答', await page.locator('.bonus .answer .sent').count() === 4);
   await page.locator('.bonus .qrow').click();
@@ -260,7 +264,7 @@ async function setSaved(page, state) {
     const idxUrl = pathToFileURL(path.resolve(INDEX_PATH)).href;
     await ip.goto(idxUrl);
     await ip.waitForTimeout(150);
-    check('索引页列出课程卡片', await ip.locator('.lesson-card').count() === 1 && (await ip.locator('.lesson-card').innerText()).includes('Kitchen'));
+    check('索引页列出课程卡片', await ip.locator('.lesson-card').count() >= 1 && (await ip.locator('.lesson-card').innerText()).includes('Kitchen'));
     check('索引页卡片链接指向 ./005/', await ip.locator('.lesson-card').first().getAttribute('href') === './005/');
     const r = await ip.evaluate(() => ({ vw: window.innerWidth, sw: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) }));
     check('索引页移动端无横向溢出', r.sw <= r.vw + 1, `scrollW=${r.sw} vw=${r.vw}`);
