@@ -165,6 +165,31 @@ def align_lesson(lesson: dict, asr: dict, wav_path: str) -> dict:
         u["t0"] = mlist[0][2] if mlist else None
         u["t1"] = mlist[-1][3] if mlist else None
 
+    # 未匹配单元：在前后已匹配时间之间插值，避免边界倒挂 / 负时长
+    ui = 0
+    while ui < len(units):
+        if units[ui]["t0"] is not None:
+            ui += 1
+            continue
+        uj = ui
+        while uj < len(units) and units[uj]["t0"] is None:
+            uj += 1
+        left = next((units[k]["t1"] for k in range(ui - 1, -1, -1) if units[k]["t1"] is not None), None)
+        right = next((units[k]["t0"] for k in range(uj, len(units)) if units[k]["t0"] is not None), None)
+        cnt = uj - ui
+        if left is None and right is None:
+            left, right = 0.0, 0.6 * cnt
+        elif left is None:
+            left = max(0.0, right - 0.6 * cnt)
+        elif right is None or right <= left:
+            right = left + 0.6 * cnt
+        step = (right - left) / cnt
+        for k, idx in enumerate(range(ui, uj)):
+            units[idx]["t0"] = left + k * step
+            units[idx]["t1"] = left + (k + 1) * step
+            units[idx]["estimated"] = True
+        ui = uj
+
     # 能量 / 静音间隙
     with wave.open(wav_path, "rb") as w:
         sr = w.getframerate()
@@ -178,9 +203,9 @@ def align_lesson(lesson: dict, asr: dict, wav_path: str) -> dict:
     for ui in range(1, len(units)):
         prev, cur = units[ui - 1], units[ui]
         pe, cs = prev["t1"], cur["t0"]
-        if pe is None or cs is None:
-            problems.append((ui, "未匹配", prev["ref"], cur["ref"], pe, cs))
-            bnd.append((pe or 0.0, cs or 0.0))
+        if prev.get("estimated") or cur.get("estimated"):
+            # 未匹配单元的时间是插值出来的，不做静音吸附
+            bnd.append((pe, cs))
             continue
         mid = (pe + cs) / 2
         cand = [g for g in gaps if mid - 0.55 <= (g[0] + g[1]) / 2 <= mid + 0.55]
@@ -199,14 +224,18 @@ def align_lesson(lesson: dict, asr: dict, wav_path: str) -> dict:
     for ui, u in enumerate(units):
         gb, ga = bnd[ui], bnd[ui + 1]
         lb, la = gb[1] - gb[0], ga[1] - ga[0]
+        pad_s = 0.05 if lb < 0.02 else min(0.05, lb / 2)
+        pad_e = 0.08 if la < 0.02 else min(0.08, la / 2)
         if ui == 0:
             start = 0.0
         else:
-            start = gb[1] - min(0.05, lb / 2)
+            start = max(0.0, gb[1] - pad_s)
         if ui == len(units) - 1:
             end = DUR
         else:
-            end = ga[0] + min(0.08, la / 2)
+            end = min(DUR, ga[0] + pad_e)
+        if end < start + 0.05:
+            end = min(DUR, start + 0.05)
         u["start"] = round(start, 3)
         u["end"] = round(end, 3)
         u["dur"] = round(end - start, 3)
@@ -218,7 +247,8 @@ def align_lesson(lesson: dict, asr: dict, wav_path: str) -> dict:
     print("\n[未完全匹配的单元]")
     for u in units:
         if u["matched"] < u["total"]:
-            print(f"  {u['ref']:8s} {u['matched']}/{u['total']}  {u['text'][:70]}")
+            tag = "（时间插值）" if u.get("estimated") else ""
+            print(f"  {u['ref']:8s} {u['matched']}/{u['total']}  {u['text'][:70]}{tag}")
     if not any(u["matched"] < u["total"] for u in units):
         print("  （无）")
     print("\n[边界问题]")
