@@ -122,7 +122,8 @@ class AuthMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         if pending == "clear":
             clear_session(response)
-        elif isinstance(pending, tuple):
+        elif isinstance(pending, tuple) and "set-cookie" not in response.headers:
+            # 路由自己写过 cookie（如改密码后重新登录）时不覆盖
             set_session(response, *pending)
         return response
 

@@ -53,6 +53,11 @@ class ResetIn(BaseModel):
     password: str
 
 
+class ChangePasswordIn(BaseModel):
+    old_password: str
+    new_password: str
+
+
 @router.post("/auth/send-code")
 async def send_code(body: SendCodeIn):
     s = get_settings()
@@ -104,6 +109,44 @@ async def reset_password(body: ResetIn):
     if resp.status_code != 204:
         raise auth_error(resp)
     return Response(status_code=204)
+
+
+@router.post("/auth/password/change", status_code=204)
+async def change_password(request: Request, body: ChangePasswordIn):
+    """已登录用户改密码：转发 auth-service → 用新密码重新登录，给本机换新 cookie。
+
+    auth-service 改完会吊销该账号全部会话；这里立刻用新密码重新登录，当前设备
+    无感换一套新 token，其他设备下次刷新会 401 被登出。
+    """
+    if not getattr(request.state, "user_id", None):
+        raise HTTPException(401, "未登录")
+    s = get_settings()
+    # 先取邮箱：改完密码会吊销会话（/me 只解码 JWT 不查会话，但放在前面更稳）
+    me = await call_auth("GET", "/me", token=request.state.access_token)
+    if me.status_code != 200:
+        raise auth_error(me)
+    email = (me.json().get("user") or {}).get("primary_email") or ""
+
+    resp = await call_auth(
+        "POST", "/auth/password/change",
+        json={"old_password": body.old_password, "new_password": body.new_password},
+        token=request.state.access_token,
+    )
+    if resp.status_code != 204:
+        raise auth_error(resp)
+
+    out = Response(status_code=204)
+    login = await call_auth(
+        "POST", "/auth/password/login",
+        json={"app_id": s.app_id, "email": email, "password": body.new_password},
+    )
+    if login.status_code == 200:
+        data = login.json()
+        set_session(out, data["access_token"], data["refresh_token"])
+    else:
+        # 密码已经改成功，但自动重新登录失败：至少清掉本地旧会话，让用户用新密码登录
+        clear_session(out)
+    return out
 
 
 @router.post("/auth/logout", status_code=204)

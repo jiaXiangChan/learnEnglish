@@ -76,6 +76,11 @@
 
   .account-who{font-family:var(--mono);font-size:13px;color:var(--violet);background:var(--lilac);border-radius:10px;padding:8px 12px;display:inline-block;margin:6px 0 20px}
   .account-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .account-actions .btn{flex:1}
+  .change-form{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+  .change-actions{display:flex;gap:10px;margin-top:4px}
+  .change-actions .btn{flex:1}
+  .change-actions .btn-cta{width:auto;margin-top:0}
   .hint{font-size:11.5px;color:var(--haze);line-height:1.8;margin-top:16px}
   footer{margin-top:38px;text-align:center;font-size:10.5px;letter-spacing:2.2px;color:var(--haze);text-transform:uppercase}
 
@@ -110,9 +115,27 @@
         <p class="account-who" id="account-who"></p>
         <div class="account-actions">
           <a class="btn btn-cta" href="../">去学习</a>
+          <button class="btn btn-ghost" type="button" id="btn-password">修改密码</button>
           <button class="btn btn-ghost" type="button" id="btn-logout">退出登录</button>
         </div>
-        <p class="hint">学习进度已同步到你的账号。复习安排按艾宾浩斯遗忘曲线：学完一课后的第 1、2、4、7、15、30 天各复习一轮。</p>
+
+        <form class="form change-form" id="form-change" hidden novalidate>
+          <label class="field"><span>旧密码</span>
+            <input type="password" name="old_password" autocomplete="current-password" placeholder="当前使用的密码" required>
+          </label>
+          <label class="field"><span>新密码 <i>至少 8 位，纯数字要 10 位以上</i></span>
+            <input type="password" name="new_password" autocomplete="new-password" placeholder="设置新密码" required>
+          </label>
+          <label class="field"><span>确认新密码</span>
+            <input type="password" name="confirm_password" autocomplete="new-password" placeholder="再输入一次新密码" required>
+          </label>
+          <div class="change-actions">
+            <button class="btn btn-cta" type="submit">确认修改</button>
+            <button class="btn btn-ghost" type="button" id="btn-password-cancel">取消</button>
+          </div>
+        </form>
+
+        <p class="hint">学习进度已同步到你的账号。复习安排按艾宾浩斯遗忘曲线：学完一课后的第 1、2、4、7、15、30 天各复习一轮。修改密码后其他设备需要重新登录。</p>
       </section>
 
       <section id="view-forms" hidden>
@@ -168,8 +191,9 @@
           <button class="btn btn-cta" type="submit">重置密码</button>
         </form>
 
-        <p class="msg" id="msg" role="alert" hidden></p>
       </section>
+
+      <p class="msg" id="msg" role="alert" hidden></p>
     </div>
   </main>
 
@@ -255,9 +279,14 @@
     t.addEventListener('click', function () { setMode(t.dataset.mode); });
   });
 
+  var btnPassword = document.getElementById('btn-password');
+  var formChange = document.getElementById('form-change');
+
   function showAccount(user) {
     var who = (user && (user.primary_email || user.email)) || (user && user.id) || '已登录';
     document.getElementById('account-who').textContent = who;
+    formChange.hidden = true;
+    btnPassword.hidden = false;
     viewForms.hidden = true;
     viewAccount.hidden = false;
   }
@@ -348,6 +377,51 @@
         setMode('login');
         showMsg('密码已重置，请用新密码登录', true);
         forms.login.email.value = email;
+      })
+      .catch(function () { showMsg('网络异常，请稍后再试'); });
+  });
+
+  // 修改密码：登录后展示表单，旧密码 + 新密码 + 确认
+  btnPassword.addEventListener('click', function () {
+    formChange.reset();
+    formChange.hidden = false;
+    btnPassword.hidden = true;
+    showMsg('');
+  });
+
+  document.getElementById('btn-password-cancel').addEventListener('click', function () {
+    formChange.reset();
+    formChange.hidden = true;
+    btnPassword.hidden = false;
+    showMsg('');
+  });
+
+  formChange.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var oldPassword = formChange.old_password.value;
+    var newPassword = formChange.new_password.value;
+    var confirmPassword = formChange.confirm_password.value;
+    if (!oldPassword || !newPassword) { showMsg('请填写旧密码和新密码'); return; }
+    if (newPassword.length < 8) { showMsg('新密码至少 8 位，纯数字要 10 位以上'); return; }
+    if (newPassword !== confirmPassword) { showMsg('两次输入的新密码不一致'); return; }
+    if (newPassword === oldPassword) { showMsg('新密码不能和旧密码相同'); return; }
+    showMsg('');
+    api('/auth/password/change', { method: 'POST', body: { old_password: oldPassword, new_password: newPassword } })
+      .then(function (res) {
+        if (!res.ok) {
+          if (res.status === 401) {
+            showForms();
+            setMode('login');
+            showMsg('登录已过期，请重新登录后再修改密码');
+            return;
+          }
+          showMsg(detailOf(res, '修改失败'));
+          return;
+        }
+        formChange.reset();
+        formChange.hidden = true;
+        btnPassword.hidden = false;
+        showMsg('密码已修改，其他设备需要重新登录', true);
       })
       .catch(function () { showMsg('网络异常，请稍后再试'); });
   });
