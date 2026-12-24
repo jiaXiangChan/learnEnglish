@@ -43,6 +43,10 @@
   }
   .speed button:hover{border-color:var(--violet-mid);color:var(--violet)}
   .speed button.on{background:var(--violet);border-color:var(--violet);color:#fff}
+  .topbar-right{display:flex;align-items:center;gap:10px;min-width:0}
+  .auth-link{font-size:11.5px;color:var(--haze);border:1px solid var(--line);background:var(--white);border-radius:999px;padding:4px 11px;white-space:nowrap;transition:.16s;letter-spacing:.2px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+  .auth-link:hover{border-color:var(--violet-mid);color:var(--violet)}
+  .auth-link.on{color:var(--violet);background:var(--lilac);border-color:var(--ghost)}
 
   /* ---------- 课程头部 ---------- */
   .session{display:flex;align-items:center;gap:14px;padding:18px 0 16px}
@@ -266,6 +270,18 @@
   .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0 16px}
   .chips span{font-size:12px;color:var(--deep-haze);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
   .complete-note{font-size:12.5px;line-height:1.85;color:var(--haze);max-width:440px;margin:0 auto}
+  .note-link{color:var(--violet);font-weight:600;border-bottom:1px solid var(--ghost);margin:0 2px}
+  .review-box{max-width:440px;margin:0 auto;padding:16px 18px 18px;border:1px solid var(--ghost);border-radius:16px;background:var(--lilac);text-align:left}
+  .review-box.due{background:var(--gold-bg);border-color:var(--gold-soft)}
+  .rv-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:11px}
+  .rv-round{font-size:13px;font-weight:600;color:var(--violet);letter-spacing:.2px}
+  .review-box.due .rv-round{color:var(--gold-deep)}
+  .rv-due{font-size:11.5px;color:var(--deep-haze);letter-spacing:.2px}
+  .rv-dots{display:flex;gap:6px;margin-bottom:14px}
+  .rv-dot{flex:1;height:5px;border-radius:999px;background:rgba(60,52,137,.14)}
+  .rv-dot.done{background:var(--violet)}
+  .rv-dot.now{background:var(--gold)}
+  .review-box .btn{width:100%;min-height:44px}
   .complete-card .done-actions{flex-direction:row;justify-content:center;flex-wrap:wrap;margin-top:22px}
   .complete-card .done-actions .btn{width:auto;min-width:150px}
   /* 加练区入口提示（仅当本课资料含 IELTS 时渲染） */
@@ -467,11 +483,14 @@
     <a class="brand" href="../" aria-label="返回课程列表">
       <span class="brand-dot"></span><span>WAYNE</span><span class="brand-slash">/</span><em>ENGLISH</em>
     </a>
-    <div class="speed" role="group" aria-label="语速">
-      <span class="speed-label">语速</span>
-      <button type="button" data-rate="1" class="on">1.0×</button>
-      <button type="button" data-rate="0.75">0.75×</button>
-      <button type="button" data-rate="0.5">0.5×</button>
+    <div class="topbar-right">
+      <div class="speed" role="group" aria-label="语速">
+        <span class="speed-label">语速</span>
+        <button type="button" data-rate="1" class="on">1.0×</button>
+        <button type="button" data-rate="0.75">0.75×</button>
+        <button type="button" data-rate="0.5">0.5×</button>
+      </div>
+      <a class="auth-link" id="auth-link" href="../login/">登录</a>
     </div>
   </header>
   <main id="app"></main>
@@ -542,7 +561,8 @@
   }
 
   /* ================= 状态 & 本地进度 ================= */
-  var STORE_KEY = 'wayne-study:v1:' + (M.id || M.list_no || 'lesson');
+  var LESSON_ID = M.id || M.list_no || 'lesson';
+  var STORE_KEY = 'wayne-study:v1:' + LESSON_ID;
 
   function newDeck(n) {
     return {
@@ -591,9 +611,11 @@
     } catch (e) { /* 本地存储不可用时静默降级 */ }
   }
   var S = freshState();
+  var hadLocalSave = false;
   (function restore() {
     var o = loadSaved();
     if (!o) return;
+    hadLocalSave = true;
     S.stage = o.stage;
     S.maxStage = o.maxStage;
     S.done = o.done.map(Boolean);
@@ -601,6 +623,188 @@
     S.showZh = !!o.showZh;
     S.completed = !!o.completed;
   })();
+
+  /* ================= 登录态 & 服务端进度（登录后才启用） ================= */
+  var STAGE_KEYS = ['word', 'phrase', 'story', 'dialogue'];
+  var AUTH = { user: null, checked: false };
+  var REMOTE = { reviews: [], loaded: false };
+  var authLink = document.getElementById('auth-link');
+
+  function api(path, opts) {
+    opts = opts || {};
+    var init = { method: opts.method || 'GET', credentials: 'same-origin', headers: {} };
+    if (opts.body) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    return fetch('/learn/api' + path, init).then(function (r) {
+      return r.text().then(function (t) {
+        var data = null;
+        try { data = t ? JSON.parse(t) : null; } catch (e) {}
+        return { ok: r.ok, status: r.status, data: data };
+      });
+    });
+  }
+
+  function fmtDay(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
+  }
+  function isDue(iso) {
+    var t = new Date(iso).getTime();
+    return !isNaN(t) && t <= Date.now();
+  }
+
+  function paintAuthLink() {
+    if (!authLink) return;
+    if (AUTH.user) {
+      var email = AUTH.user.primary_email || AUTH.user.email || '';
+      authLink.textContent = email ? email.split('@')[0] : '我的账号';
+      authLink.title = email || '我的账号';
+      authLink.href = '../login/';
+      authLink.classList.add('on');
+    } else {
+      authLink.textContent = '登录';
+      authLink.href = '../login/?next=' + encodeURIComponent(location.pathname);
+      authLink.classList.remove('on');
+    }
+  }
+
+  // 把服务端的块级进度并入本地状态
+  function applyRemote(stages) {
+    STAGE_KEYS.forEach(function (k, i) {
+      if (stages.indexOf(k) >= 0) {
+        S.done[i] = true;
+        S.maxStage = Math.max(S.maxStage, Math.min(i + 1, 3));
+      }
+    });
+    if (S.done.every(Boolean)) {
+      S.completed = true;
+      S.stage = 3;
+      S.maxStage = 3;
+    } else if (!hadLocalSave) {
+      // 新设备上没有本地断点：停在第一个未完成的块
+      var first = 0;
+      while (first < 4 && S.done[first]) first++;
+      if (first < 4) S.stage = first;
+      S.maxStage = Math.max(S.maxStage, Math.min(first, 3));
+    }
+    save();
+    render();
+  }
+
+  function loadRemoteProgress() {
+    return api('/progress/' + LESSON_ID).then(function (res) {
+      if (!res || !res.ok || !res.data) return null;
+      REMOTE.loaded = true;
+      REMOTE.reviews = res.data.reviews || [];
+      return res.data;
+    });
+  }
+
+  function syncProgress() {
+    return loadRemoteProgress().then(function (data) {
+      if (!data) { REMOTE.loaded = true; if (S.completed) render(); return; }
+      var remoteStages = data.completed_stages || [];
+      // 本地已完成、服务端还没有的块：按顺序补传
+      var missing = [];
+      STAGE_KEYS.forEach(function (k, i) {
+        if (S.done[i] && remoteStages.indexOf(k) < 0) missing.push(k);
+      });
+      if (!missing.length) { applyRemote(remoteStages); return; }
+      var chain = Promise.resolve();
+      missing.forEach(function (k) {
+        chain = chain.then(function () {
+          return api('/progress/' + LESSON_ID, { method: 'PUT', body: { stage: k } }).then(function (r) {
+            if (r && r.status === 401) { AUTH.user = null; paintAuthLink(); }
+          });
+        });
+      });
+      return chain.then(function () {
+        // 补传可能刚凑齐四块（服务端生成第 1 轮复习），重新取一次
+        return loadRemoteProgress().then(function (d2) {
+          applyRemote((d2 && d2.completed_stages) || remoteStages);
+        });
+      });
+    }).catch(function () { REMOTE.loaded = true; });
+  }
+
+  function pushStage(i) {
+    if (!AUTH.user) return;
+    api('/progress/' + LESSON_ID, { method: 'PUT', body: { stage: STAGE_KEYS[i] } })
+      .then(function (res) {
+        if (!res) return;
+        if (res.status === 401) { AUTH.user = null; paintAuthLink(); return; }
+        if (!res.ok) return;
+        return loadRemoteProgress().then(function () { if (S.completed) render(); });
+      })
+      .catch(function () {});
+  }
+
+  function completeReview() {
+    if (!AUTH.user) return;
+    api('/reviews/' + LESSON_ID + '/complete', { method: 'POST' })
+      .then(function (res) {
+        if (!res) return;
+        if (res.status === 401) { AUTH.user = null; paintAuthLink(); render(); return; }
+        if (!res.ok) { toast('操作失败，请稍后再试'); return; }
+        return loadRemoteProgress().then(function () {
+          render();
+          toast('第 ' + res.data.completed_round + ' 轮复习完成');
+        });
+      })
+      .catch(function () {});
+  }
+
+  function reviewHTML() {
+    if (!AUTH.user) {
+      return '<p class="complete-note">学习进度保存在本机浏览器。<a class="note-link" href="../login/?next=' +
+        encodeURIComponent(location.pathname) + '">登录</a>后可跨设备同步进度，并按艾宾浩斯记忆曲线安排 6 轮复习（第 1、2、4、7、15、30 天）。</p>';
+    }
+    if (!REMOTE.reviews.length) {
+      return '<p class="complete-note">复习安排同步中…</p>';
+    }
+    var doneByRound = {};
+    var pending = [];
+    REMOTE.reviews.forEach(function (r) {
+      if (r.done_at) doneByRound[r.round] = true;
+      else pending.push(r);
+    });
+    var dots = '';
+    for (var i = 1; i <= 6; i++) {
+      var cls = doneByRound[i] ? ' done' : (pending.length && pending[0].round === i ? ' now' : '');
+      dots += '<span class="rv-dot' + cls + '"></span>';
+    }
+    if (!pending.length) {
+      return '<div class="review-box"><div class="rv-top"><span class="rv-round">复习 6 / 6</span>' +
+        '<span class="rv-due">全部完成</span></div><div class="rv-dots">' + dots + '</div>' +
+        '<p class="complete-note" style="margin:0">6 轮复习都走完了，这一课已经走完记忆曲线。</p></div>';
+    }
+    var cur = pending[0];
+    var due = isDue(cur.due_at);
+    return '<div class="review-box' + (due ? ' due' : '') + '">' +
+      '<div class="rv-top"><span class="rv-round">复习 ' + cur.round + ' / 6</span>' +
+      '<span class="rv-due">' + (due ? '今天该复习了' : '下次复习 · ' + fmtDay(cur.due_at)) + '</span></div>' +
+      '<div class="rv-dots">' + dots + '</div>' +
+      '<button class="btn ' + (due ? 'btn-cta' : 'btn-ghost') + '" type="button" data-action="review-done">我复习完了</button>' +
+      '</div>';
+  }
+
+  function bootstrapAuth() {
+    api('/me')
+      .then(function (res) {
+        AUTH.checked = true;
+        if (res && res.ok && res.data && res.data.user) {
+          AUTH.user = res.data.user;
+          paintAuthLink();
+          syncProgress();
+        } else {
+          paintAuthLink();
+        }
+      })
+      .catch(function () { AUTH.checked = true; paintAuthLink(); });
+  }
 
   /* ================= 音频播放器 ================= */
   var audio = new Audio();
@@ -989,7 +1193,7 @@
             '<span>' + STORY.paras.length + ' 段故事</span>' +
             '<span>' + DIALOGUE.length + ' 轮对话</span>' +
           '</div>' +
-          '<p class="complete-note">学习进度已保存在本机浏览器，下次打开会停在这里。想复习时，点「再走一遍」随时可以重新过四关。</p>' +
+          reviewHTML() +
           (IELTS.length
             ? '<div class="bonus-callout">' +
                 '<div class="bc-text">' +
@@ -1112,6 +1316,7 @@
       d.finished = true;
       S.done[S.stage] = true;
       S.maxStage = Math.max(S.maxStage, Math.min(S.stage + 1, 3));
+      pushStage(S.stage);
     }
     save();
     render();
@@ -1191,6 +1396,7 @@
       S.done[2] = true;
       S.maxStage = Math.max(S.maxStage, 3);
       save();
+      pushStage(2);
       goStage(3);
       return;
     }
@@ -1198,12 +1404,14 @@
       S.done[3] = true;
       S.completed = true;
       save();
+      pushStage(3);
       stopPlayback();
       render();
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
       return;
     }
     if (action === 'restart') { restartLesson(); return; }
+    if (action === 'review-done') { completeReview(); return; }
     if (action === 'goto-bonus') {
       var bonusEl = document.getElementById('ielts');
       if (bonusEl) {
@@ -1278,6 +1486,7 @@
   });
 
   render();
+  bootstrapAuth();
 })();
 </script>
 </body>

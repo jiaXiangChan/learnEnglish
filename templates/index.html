@@ -28,6 +28,11 @@
   .brand-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px rgba(239,159,39,.6)}
   .brand-slash{color:var(--gold);margin:0 1px}
   .brand em{font-style:normal;color:var(--haze);font-weight:500;letter-spacing:2px}
+  .topbar-right{display:flex;align-items:center;gap:10px}
+  .auth-link{font-size:11.5px;color:var(--haze);border:1px solid var(--line);background:var(--white);border-radius:999px;padding:4px 12px;white-space:nowrap;transition:.16s;letter-spacing:.2px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .auth-link:hover{border-color:var(--violet-mid);color:var(--violet)}
+  .auth-link.on{color:var(--violet);background:var(--lilac);border-color:var(--ghost)}
+  .due-pill{font-size:11px;color:var(--gold-deep);background:var(--gold-bg);border:1px solid var(--gold-soft);border-radius:999px;padding:4px 11px;letter-spacing:.2px;white-space:nowrap}
 
   .hero{padding:34px 0 26px}
   .eyebrow{font-size:10.5px;letter-spacing:2.8px;color:var(--gold-deep);font-weight:600;text-transform:uppercase;margin-bottom:10px}
@@ -107,6 +112,10 @@
 <div class="page">
   <header class="topbar">
     <div class="brand"><span class="brand-dot"></span><span>WAYNE</span><span class="brand-slash">/</span><em>ENGLISH</em></div>
+    <div class="topbar-right">
+      <span class="due-pill" id="due-pill" hidden></span>
+      <a class="auth-link" id="auth-link" href="login/">登录</a>
+    </div>
   </header>
 
   <section class="hero">
@@ -136,25 +145,98 @@
 
 <script>
 (function () {
+  var STAGE_COUNT = 4;
+  var cards = document.querySelectorAll('.lesson-card');
+  var authLink = document.getElementById('auth-link');
+  var duePill = document.getElementById('due-pill');
+
   function readProgress(id) {
     try {
       var raw = localStorage.getItem('wayne-study:v1:' + id);
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   }
-  document.querySelectorAll('.lesson-card').forEach(function (card) {
-    var id = card.dataset.lessonId;
-    var p = readProgress(id);
-    if (!p) return;
+
+  function setStatus(card, completedCount, label) {
     var el = card.querySelector('[data-status]');
-    if (p.completed) {
+    card.classList.remove('is-done', 'is-doing');
+    if (!el) return;
+    if (completedCount >= STAGE_COUNT) {
       card.classList.add('is-done');
-      if (el) el.textContent = '已完成 · 再走一遍';
-    } else if (typeof p.stage === 'number') {
+      el.textContent = label || '已完成 · 再走一遍';
+    } else if (completedCount > 0) {
       card.classList.add('is-doing');
-      if (el) el.textContent = '学习中 · 继续第 ' + (p.stage + 1) + ' 关';
+      el.textContent = label || ('学习中 · 继续第 ' + (completedCount + 1) + ' 关');
+    } else {
+      el.textContent = label || '开始学习';
     }
-  });
+  }
+
+  // 未登录（或登录后无服务端记录）时，用本机浏览器里的进度
+  function paintLocal() {
+    cards.forEach(function (card) {
+      var p = readProgress(card.dataset.lessonId);
+      if (!p) return;
+      if (p.completed) setStatus(card, STAGE_COUNT);
+      else if (Array.isArray(p.done)) {
+        var n = p.done.filter(Boolean).length;
+        if (n > 0) setStatus(card, n);
+      }
+    });
+  }
+
+  // 已登录时以服务端块级进度为准，并显示待复习提示
+  function paintRemote(lessons) {
+    var byId = {};
+    (lessons || []).forEach(function (l) { byId[l.lesson_id] = l; });
+    var dueCount = 0;
+    cards.forEach(function (card) {
+      var l = byId[card.dataset.lessonId];
+      if (!l) return;
+      var n = (l.completed_stages || []).length;
+      if (n >= STAGE_COUNT) {
+        if (l.due) {
+          dueCount++;
+          setStatus(card, STAGE_COUNT, '已完成 · 今日待复习');
+        } else {
+          setStatus(card, STAGE_COUNT);
+        }
+      } else if (n > 0) {
+        setStatus(card, n);
+      } else {
+        setStatus(card, 0, '开始学习');
+      }
+    });
+    if (dueCount > 0) {
+      duePill.hidden = false;
+      duePill.textContent = '今日待复习 ' + dueCount + ' 课';
+    }
+  }
+
+  function api(path) {
+    return fetch('/learn/api' + path, { credentials: 'same-origin' }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) {
+        return { ok: r.ok, data: d };
+      });
+    });
+  }
+
+  paintLocal();
+
+  api('/me')
+    .then(function (res) {
+      if (!res.ok || !res.data || !res.data.user) return;
+      var user = res.data.user;
+      var email = user.primary_email || user.email || '';
+      authLink.textContent = email ? email.split('@')[0] : '我的账号';
+      authLink.title = email || '我的账号';
+      authLink.href = 'login/';
+      authLink.classList.add('on');
+      return api('/progress').then(function (p) {
+        if (p.ok && p.data) paintRemote(p.data.lessons || []);
+      });
+    })
+    .catch(function () {});
 })();
 </script>
 </body>

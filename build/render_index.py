@@ -79,6 +79,17 @@ def lesson_card(lesson: dict) -> str:
       </a>'''
 
 
+def render_login(dist_dir: Path, template_path: Path) -> None:
+    """登录页：纯静态模板，原样拷到 dist/login/index.html。"""
+    if not template_path.is_file():
+        return
+    out_dir = dist_dir / "login"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / "index.html"
+    out.write_text(template_path.read_text(encoding="utf-8"), encoding="utf-8")
+    print(f"写入 {out}（登录页）")
+
+
 def render_index(dist_dir: Path, template_path: Path) -> Path:
     lessons = collect_lessons(dist_dir)
     cards = "".join(lesson_card(l) for l in lessons)
@@ -93,6 +104,7 @@ def render_index(dist_dir: Path, template_path: Path) -> Path:
     out = dist_dir / "index.html"
     out.write_text(page, encoding="utf-8")
     print(f"写入 {out}（{len(lessons)} 门课程，{out.stat().st_size / 1024:.1f} KB）")
+    render_login(dist_dir, template_path.parent / "login.html")
     return out
 
 

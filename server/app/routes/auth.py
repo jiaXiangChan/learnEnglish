@@ -8,7 +8,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from ..auth import auth_error, call_auth, clear_session, current_user, set_session
+from ..auth import auth_error, call_auth, clear_session, set_session
 from ..config import get_settings
 
 router = APIRouter()
@@ -27,6 +27,12 @@ class RegisterIn(BaseModel):
 
 class LoginIn(BaseModel):
     email: str
+    password: str
+
+
+class ResetIn(BaseModel):
+    email: str
+    code: str
     password: str
 
 
@@ -70,6 +76,19 @@ async def login(body: LoginIn, response: Response):
     return {"user": data.get("user")}
 
 
+@router.post("/auth/password/reset", status_code=204)
+async def reset_password(body: ResetIn):
+    """忘记密码：验证码 + 新密码。auth-service 会同时吊销该账号全部会话。"""
+    s = get_settings()
+    resp = await call_auth(
+        "POST", "/auth/password/reset",
+        json={"app_id": s.app_id, "email": body.email, "code": body.code, "new_password": body.password},
+    )
+    if resp.status_code != 204:
+        raise auth_error(resp)
+    return Response(status_code=204)
+
+
 @router.post("/auth/logout", status_code=204)
 async def logout(request: Request):
     rt = request.cookies.get(get_settings().cookie_rt)
@@ -85,8 +104,14 @@ async def logout(request: Request):
 
 
 @router.get("/me")
-async def me(request: Request, user_id: str = Depends(current_user)):
-    """当前登录用户。auth-service 不可用时降级为只返回 user_id（本地验签已确认身份）。"""
+async def me(request: Request):
+    """当前登录态。未登录返回 200 {user: null}，前端只用它判断状态，不当作错误。
+
+    auth-service 不可用时降级为只返回 user_id（本地验签已确认身份）。
+    """
+    uid = getattr(request.state, "user_id", None)
+    if not uid:
+        return {"user": None, "session": None}
     try:
         resp = await call_auth("GET", "/me", token=request.state.access_token)
     except HTTPException:
@@ -94,4 +119,4 @@ async def me(request: Request, user_id: str = Depends(current_user)):
     if resp is not None and resp.status_code == 200:
         data = resp.json()
         return {"user": data.get("user"), "session": data.get("session")}
-    return {"user": {"id": user_id}, "session": None}
+    return {"user": {"id": uid}, "session": None}
