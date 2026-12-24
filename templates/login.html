@@ -142,7 +142,7 @@
           </label>
           <label class="field"><span>邮箱验证码</span>
             <span class="code-row">
-              <input type="text" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位数字" required>
+              <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位数字" data-code required>
               <button class="btn btn-ghost" type="button" data-send-code="register">发送验证码</button>
             </span>
           </label>
@@ -158,7 +158,7 @@
           </label>
           <label class="field"><span>邮箱验证码</span>
             <span class="code-row">
-              <input type="text" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位数字" required>
+              <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位数字" data-code required>
               <button class="btn btn-ghost" type="button" data-send-code="reset">发送验证码</button>
             </span>
           </label>
@@ -212,6 +212,20 @@
       });
     });
   }
+
+  // 验证码清洗：全角数字转半角、只留数字、最多 6 位
+  function normalizeCode(v) {
+    return String(v || '')
+      .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/\D/g, '')
+      .slice(0, 6);
+  }
+  document.querySelectorAll('input[data-code]').forEach(function (el) {
+    el.addEventListener('input', function () {
+      var v = normalizeCode(el.value);
+      if (v !== el.value) el.value = v;
+    });
+  });
 
   function detailOf(res, fallback) {
     var d = res.data && res.data.detail;
@@ -304,9 +318,10 @@
   forms.register.addEventListener('submit', function (e) {
     e.preventDefault();
     var email = forms.register.email.value.trim();
-    var code = forms.register.code.value.trim();
+    var code = normalizeCode(forms.register.code.value);
     var password = forms.register.password.value;
     if (!email || !code || !password) { showMsg('请填写邮箱、验证码和密码'); return; }
+    if (code.length !== 6) { showMsg('验证码是 6 位数字，请检查后重新输入'); return; }
     showMsg('');
     api('/auth/register', { method: 'POST', body: { email: email, code: code, password: password } })
       .then(function (res) {
@@ -319,9 +334,10 @@
   forms.reset.addEventListener('submit', function (e) {
     e.preventDefault();
     var email = forms.reset.email.value.trim();
-    var code = forms.reset.code.value.trim();
+    var code = normalizeCode(forms.reset.code.value);
     var password = forms.reset.password.value;
     if (!email || !code || !password) { showMsg('请填写邮箱、验证码和新密码'); return; }
+    if (code.length !== 6) { showMsg('验证码是 6 位数字，请检查后重新输入'); return; }
     showMsg('');
     // 后端未暴露重置接口的包装时，退回直连同源 /learn/api 不可用——这里走 BFF 未提供该路由，见下
     api('/auth/password/reset', { method: 'POST', body: { email: email, code: code, password: password } })

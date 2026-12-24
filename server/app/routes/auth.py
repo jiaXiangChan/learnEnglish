@@ -5,6 +5,9 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
@@ -12,6 +15,20 @@ from ..auth import auth_error, call_auth, clear_session, set_session
 from ..config import get_settings
 
 router = APIRouter()
+
+
+def clean_code(raw: str) -> str:
+    """规范化验证码：全角转半角、去掉空格/连字符等分隔符，只接受 6 位数字。
+
+    邮件里验证码有字间距，用户照样子输入或复制可能带空格（如 "718 893"），
+    原样提交会变成哈希不匹配，体验上和「无效」无法区分——这里统一收干净。
+    非数字字符（列如把 0 输成 O）不做静默纠正，直接报清楚。
+    """
+    s = unicodedata.normalize("NFKC", raw or "")
+    s = re.sub(r"[\s\-_]+", "", s)
+    if not re.fullmatch(r"\d{6}", s):
+        raise HTTPException(400, "请输入 6 位数字验证码")
+    return s
 
 
 class SendCodeIn(BaseModel):
@@ -41,7 +58,7 @@ async def send_code(body: SendCodeIn):
     s = get_settings()
     resp = await call_auth(
         "POST", "/auth/email/send-code",
-        json={"app_id": s.app_id, "email": body.email, "purpose": body.purpose},
+        json={"app_id": s.app_id, "email": body.email.strip(), "purpose": body.purpose},
     )
     if resp.status_code != 202:
         raise auth_error(resp)
@@ -53,7 +70,7 @@ async def register(body: RegisterIn, response: Response):
     s = get_settings()
     resp = await call_auth(
         "POST", "/auth/email/verify",
-        json={"app_id": s.app_id, "email": body.email, "code": body.code, "password": body.password},
+        json={"app_id": s.app_id, "email": body.email.strip(), "code": clean_code(body.code), "password": body.password},
     )
     if resp.status_code != 200:
         raise auth_error(resp)
@@ -82,7 +99,7 @@ async def reset_password(body: ResetIn):
     s = get_settings()
     resp = await call_auth(
         "POST", "/auth/password/reset",
-        json={"app_id": s.app_id, "email": body.email, "code": body.code, "new_password": body.password},
+        json={"app_id": s.app_id, "email": body.email.strip(), "code": clean_code(body.code), "new_password": body.password},
     )
     if resp.status_code != 204:
         raise auth_error(resp)
