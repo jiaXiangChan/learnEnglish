@@ -197,32 +197,44 @@ def align_lesson(lesson: dict, asr: dict, wav_path: str) -> dict:
     DUR = len(x) / sr
     gaps, db, HOP, nfr = _silence_gaps(x, sr)
 
-    # 边界吸附到静音间隙
-    bnd = [(0.0, 0.0)]  # bnd[i] = 第 i 个单元与前一个单元之间的静音间隙 (g0, g1)
+    # 边界吸附到静音间隙（每个单元各自记录起点 / 终点使用的静音间隙）
+    before = [None] * len(units)  # 单元起点所用的静音间隙
+    after = [None] * len(units)   # 单元终点所用的静音间隙
     problems = []
     for ui in range(1, len(units)):
         prev, cur = units[ui - 1], units[ui]
         pe, cs = prev["t1"], cur["t0"]
         if prev.get("estimated") or cur.get("estimated"):
             # 未匹配单元的时间是插值出来的，不做静音吸附
-            bnd.append((pe, cs))
+            after[ui - 1] = before[ui] = (pe, cs)
             continue
+        if cs - pe > 1.2:
+            # 跨度较大：中间可能有未纳入脚本的语音（如对话前的场景旁白）
+            # 前后两段分别贴近自己的静音边界，把旁白排除在切片之外
+            gl = [g for g in gaps if pe - 0.6 <= (g[0] + g[1]) / 2 <= pe + 0.1]
+            gr = [g for g in gaps if cs - 0.6 <= (g[0] + g[1]) / 2 <= cs + 0.05]
+            g_left = min(gl, key=lambda g: abs(g[0] - pe)) if gl else None
+            g_right = min(gr, key=lambda g: abs(g[1] - cs)) if gr else None
+            if g_left and g_right and g_left[1] <= g_right[0]:
+                after[ui - 1] = g_left
+                before[ui] = g_right
+                continue
         mid = (pe + cs) / 2
         cand = [g for g in gaps if mid - 0.55 <= (g[0] + g[1]) / 2 <= mid + 0.55]
         if cand:
             g = min(cand, key=lambda g: abs((g[0] + g[1]) / 2 - mid))
-            bnd.append(g)
+            after[ui - 1] = before[ui] = g
             dist = abs((g[0] + g[1]) / 2 - mid)
             if dist > 0.3 or (pe > g[1] + 0.05) or (cs < g[0] - 0.05):
                 problems.append((ui, f"边界偏差{dist:.2f}s", prev["ref"], cur["ref"],
                                  round(pe, 2), round(cs, 2), (round(g[0], 2), round(g[1], 2))))
         else:
-            bnd.append((pe, cs))
+            after[ui - 1] = before[ui] = (pe, cs)
             problems.append((ui, "无静音间隙", prev["ref"], cur["ref"], round(pe, 2), round(cs, 2)))
-    bnd.append((DUR, DUR))
 
     for ui, u in enumerate(units):
-        gb, ga = bnd[ui], bnd[ui + 1]
+        gb = before[ui] if before[ui] is not None else (0.0, 0.0)
+        ga = after[ui] if after[ui] is not None else (DUR, DUR)
         lb, la = gb[1] - gb[0], ga[1] - ga[0]
         pad_s = 0.05 if lb < 0.02 else min(0.05, lb / 2)
         pad_e = 0.08 if la < 0.02 else min(0.08, la / 2)

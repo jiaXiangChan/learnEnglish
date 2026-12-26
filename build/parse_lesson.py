@@ -124,6 +124,7 @@ def parse_story(part3: str) -> tuple[str, list[str], list[str]]:
         ln.strip()
         for ln in story_zone[m_title.end():].splitlines()
         if ln.strip() and not ln.strip().startswith("---") and not ln.strip().startswith("#")
+        and not re.match(r"^约\s*[\d,]+\s*words\b", ln.strip())  # 跳过「约 N words」元信息行
     ]
 
     # 译文：Story Translation 之后，到「### **Story 学习重点**」之前
@@ -145,12 +146,14 @@ def parse_dialogue(part4: str) -> list[dict]:
     m_en = re.search(r"^###\s+\*\*English Dialogue\*\*\s*$", part4, re.M)
     if m_en:
         part4 = part4[m_en.end():]
-    m_zh = re.search(r"^###\s+\*\*中文翻译\*\*\s*$", part4, re.M)
+    # 中文翻译段：兼容 ### **中文翻译** 与 ## Dialogue Translation · 对话翻译 两种标题
+    m_zh = (re.search(r"^###\s+\*\*中文翻译\*\*\s*$", part4, re.M)
+            or re.search(r"^##\s+Dialogue Translation[^\n]*$", part4, re.M))
     zh_zone = ""
     if m_zh:
         zh_zone = part4[m_zh.end():]
         part4 = part4[:m_zh.start()]
-        m_stop = re.search(r"^#{1,3}\s+", zh_zone, re.M)
+        m_stop = re.search(r"^#{1,2}\s+", zh_zone, re.M)
         if m_stop:
             zh_zone = zh_zone[:m_stop.start()]
 
@@ -174,6 +177,8 @@ def parse_dialogue(part4: str) -> list[dict]:
                 if name.lower() in ("场景", "scene"):
                     continue
                 zh_lines.append((name, mz.group(2).strip()))
+        speakers = {d["speaker"].lower() for d in dialogue}
+        zh_lines = [z for z in zh_lines if z[0].lower() in speakers]  # 只保留说话人台词，跳过导语/场景行
         for i, item in enumerate(dialogue):
             if i < len(zh_lines) and zh_lines[i][0].lower() == item["speaker"].lower():
                 item["zh"] = zh_lines[i][1]
