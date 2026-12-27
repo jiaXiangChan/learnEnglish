@@ -83,6 +83,57 @@
   .empty p{font-size:12.5px;color:var(--haze);margin:0}
   .empty code{font-family:var(--mono);font-size:11px;background:var(--paper);padding:2px 6px;border-radius:5px;color:var(--violet)}
 
+  /* ---- 记忆曲线 ---- */
+  .curve-panel{
+    position:relative;margin:2px 0 28px;padding:20px 22px 16px;background:var(--white);
+    border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 28px rgba(60,52,137,.05);
+  }
+  .curve-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
+  .curve-eyebrow{font-size:10px;letter-spacing:2.6px;color:var(--gold-deep);font-weight:600;margin-bottom:4px}
+  .curve-head h2{font-family:var(--serif);font-size:21px;font-weight:600;margin:0;letter-spacing:.3px}
+  .curve-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+  .curve-chip{
+    display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--deep-haze);
+    background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px 11px;
+    cursor:pointer;font-family:inherit;line-height:1.6;transition:.16s;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis;
+  }
+  .curve-chip:hover{border-color:var(--ghost);color:var(--violet)}
+  .curve-chip.active{background:var(--violet);border-color:var(--violet);color:#fff}
+  .curve-chip .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+  .curve-chip.active .dot{background:var(--gold-soft)}
+  .curve-stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin:13px 0 8px;padding:10px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+  .curve-stat{font-size:11px;color:var(--haze);letter-spacing:.2px}
+  .curve-stat b{font-family:var(--mono);font-size:14px;color:var(--violet);font-weight:600;margin-right:4px}
+  .curve-stat.is-due b{color:var(--gold-deep)}
+  .curve-chart{position:relative;width:100%}
+  .curve-chart svg{display:block;width:100%;height:auto;overflow:visible;-webkit-user-select:none;user-select:none}
+  .curve-node{cursor:pointer;outline:none}
+  .curve-node:focus-visible circle:nth-of-type(2){stroke-width:2.8}
+  .curve-tip{
+    position:absolute;z-index:3;pointer-events:none;padding:9px 11px;background:var(--ink);color:#fff;
+    border-radius:11px;font-size:11px;line-height:1.65;box-shadow:0 10px 24px rgba(28,27,42,.28);
+    transform:translate(-50%,calc(-100% - 10px));white-space:nowrap;
+  }
+  .curve-tip[hidden]{display:none}
+  .curve-tip::after{content:"";position:absolute;left:50%;bottom:-4px;width:9px;height:9px;background:var(--ink);transform:translateX(-50%) rotate(45deg);border-radius:2px}
+  .curve-tip .tip-t{font-weight:600;letter-spacing:.3px}
+  .curve-tip .tip-sub{color:#DCD8F0}
+  .curve-tip .tip-ok{color:var(--gold-soft)}
+  .curve-tip .tip-due{color:#F5B34D}
+  .curve-legend{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:6px;font-size:10.5px;color:var(--haze)}
+  .curve-legend span{display:inline-flex;align-items:center;gap:5px}
+  .curve-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;font-style:normal}
+  .curve-legend .lg-done{background:var(--violet)}
+  .curve-legend .lg-due{background:var(--gold)}
+  .curve-legend .lg-future{background:#fff;border:1.5px solid var(--haze)}
+  .curve-legend .lg-decay{width:15px;height:0;border-radius:0;border-top:2px solid var(--violet)}
+  .curve-legend .lg-plan{width:15px;height:0;border-radius:0;border-top:2px dashed var(--haze)}
+  .curve-state{padding:24px 6px 20px;text-align:center}
+  .curve-state .cs-mark{font-family:var(--serif);font-size:22px;color:var(--gold);letter-spacing:2px;margin-bottom:4px}
+  .curve-state p{font-size:12px;color:var(--haze);margin:0 0 12px;line-height:1.8}
+  .curve-state .cs-btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 18px;border-radius:999px;background:var(--violet);color:#fff;font-size:12px;letter-spacing:.5px;transition:.16s}
+  .curve-state .cs-btn:hover{background:#2f2970}
+
   footer{margin-top:46px;text-align:center;font-size:10.5px;letter-spacing:2.2px;color:var(--haze);text-transform:uppercase}
 
   @media (max-width:640px){
@@ -96,6 +147,14 @@
     .flow{gap:5px;margin-top:14px;font-size:10.5px}
     .flow .chip{padding:3px 9px;gap:4px}
     .list-head h2{font-size:17px}
+    .curve-panel{padding:16px 14px 12px;border-radius:17px;margin-bottom:22px}
+    .curve-head h2{font-size:18px}
+    .curve-chips{justify-content:flex-start}
+    .curve-chip{font-size:10.5px;padding:3px 9px;max-width:150px}
+    .curve-stats{gap:5px 14px;margin:10px 0 6px;padding:8px 0}
+    .curve-stat{font-size:10.5px}
+    .curve-stat b{font-size:12.5px}
+    .curve-legend{gap:4px 11px;font-size:9.5px}
     .lesson-grid{grid-template-columns:1fr;gap:12px}
     .lesson-card{padding:18px 17px 15px;min-height:224px;border-radius:17px}
     .lesson-card h2{font-size:22px}
@@ -128,6 +187,19 @@
       <span class="chip"><i>03</i>故事</span><span class="arr">→</span>
       <span class="chip"><i>04</i>对话</span><span class="arr">→</span>
       <span class="chip extra"><i>+</i>IELTS 加练</span>
+    </div>
+  </section>
+
+  <section class="curve-panel" id="curve-panel" aria-label="记忆曲线">
+    <div class="curve-head">
+      <div>
+        <div class="curve-eyebrow">REVIEW CURVE</div>
+        <h2>记忆曲线</h2>
+      </div>
+      <div class="curve-chips" id="curve-chips"></div>
+    </div>
+    <div id="curve-main">
+      <div class="curve-state"><p>正在加载记忆曲线…</p></div>
     </div>
   </section>
 
@@ -221,22 +293,344 @@
     });
   }
 
+  // ---------- 记忆曲线（艾宾浩斯 6 轮复习节点 × 保持率衰减） ----------
+  var SVG_SANS = 'PingFang SC,-apple-system,Hiragino Sans GB,sans-serif';
+  var SVG_MONO = '"SF Mono",Menlo,Consolas,monospace';
+  var DAY_MS = 86400000;
+  var CURVE_TARGET = 0.7;                 // 到期时应达到的保持率（模型示意）
+  var CURVE_INTERVALS = [1, 2, 4, 7, 15, 30];
+  var curveChips = document.getElementById('curve-chips');
+  var curveMain = document.getElementById('curve-main');
+  var curveState = { data: null, selected: null, lesson: null };
+
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function ts(v) { return v instanceof Date ? v.getTime() : new Date(v).getTime(); }
+  function fmtMD(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+  function fmtMDShort(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function dayStart(ms) { var d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function dayDiff(a, b) { return Math.round((dayStart(a) - dayStart(b)) / DAY_MS); }
+
+  function lessonShortTitle(id) {
+    var card = document.querySelector('.lesson-card[data-lesson-id="' + id + '"]');
+    var h2 = card && card.querySelector('h2');
+    if (!h2) return id;
+    var txt = '';
+    for (var i = 0; i < h2.childNodes.length; i++) {
+      if (h2.childNodes[i].nodeType === 3) txt += h2.childNodes[i].textContent;
+    }
+    return (txt || h2.textContent || id).trim();
+  }
+
+  function buildCurveModel(lesson, nowMs) {
+    var reviews = (lesson.reviews || []).map(function (r) {
+      return { round: r.round, due: ts(r.due_at), done: r.done_at ? ts(r.done_at) : null };
+    }).sort(function (a, b) { return a.round - b.round; });
+    var t0 = ts(lesson.completed_at);
+
+    // 锚点：完成四关 + 每轮实际完成时间（每完成一轮，保持率被拉回 100%）
+    var anchors = [t0];
+    reviews.forEach(function (r) { if (r.done !== null) anchors.push(r.done); });
+
+    var maxT = Math.max(t0, nowMs);
+    reviews.forEach(function (r) {
+      maxT = Math.max(maxT, r.due);
+      if (r.done !== null) maxT = Math.max(maxT, r.done);
+    });
+    var span = Math.max(1, maxT - t0);
+    var xEnd = maxT + Math.max(2 * DAY_MS, span * 0.07);
+
+    var solid = [], dashed = [];
+    for (var i = 0; i < anchors.length; i++) {
+      var a = anchors[i];
+      var next = reviews[i] || null;   // 滚动生成：锚点数 = 已完成轮数 + 1
+      var seg = next ? (next.due - a) : CURVE_INTERVALS[CURVE_INTERVALS.length - 1] * DAY_MS;
+      if (!(seg > 0)) seg = DAY_MS;
+      var endT = next && next.done !== null ? next.done : Math.min(nowMs, xEnd);
+      solid.push({ anchor: a, seg: seg, from: a, to: Math.max(a, endT) });
+      if (next && next.done === null) {
+        if (next.due > nowMs) dashed.push({ anchor: a, seg: seg, from: nowMs, to: next.due });
+      } else if (!next && xEnd > nowMs) {
+        dashed.push({ anchor: a, seg: seg, from: nowMs, to: xEnd });
+      }
+    }
+    return { t0: t0, xEnd: xEnd, now: nowMs, reviews: reviews, solid: solid, dashed: dashed };
+  }
+
+  function drawCurve() {
+    var lesson = curveState.lesson;
+    var host = document.getElementById('curve-chart');
+    if (!lesson || !host) return;
+    var W = Math.max(280, Math.round(host.clientWidth || 640));
+    var narrow = W < 520;
+    var H = narrow ? 246 : 300;
+    var M = { l: narrow ? 30 : 38, r: 12, t: 22, b: 30 };
+    var nowMs = Date.now();
+    var model = buildCurveModel(lesson, nowMs);
+    var px0 = M.l, px1 = W - M.r, py0 = M.t, py1 = H - M.b;
+    var pw = px1 - px0, ph = py1 - py0;
+    var X = function (t) { return px0 + (t - model.t0) / (model.xEnd - model.t0) * pw; };
+    var Y = function (v) { return py0 + (1 - v) * ph; };
+    var s = '';
+
+    // 网格与基线
+    s += '<line x1="' + px0 + '" y1="' + py0 + '" x2="' + px1 + '" y2="' + py0 + '" stroke="#E4DFD2" stroke-width="1"/>';
+    s += '<line x1="' + px0 + '" y1="' + Y(0.5) + '" x2="' + px1 + '" y2="' + Y(0.5) + '" stroke="#E4DFD2" stroke-width="1" stroke-dasharray="2 4"/>';
+    s += '<line x1="' + px0 + '" y1="' + py1 + '" x2="' + px1 + '" y2="' + py1 + '" stroke="#E4DFD2" stroke-width="1"/>';
+    s += '<line x1="' + px0 + '" y1="' + Y(CURVE_TARGET) + '" x2="' + px1 + '" y2="' + Y(CURVE_TARGET) + '" stroke="#EF9F27" stroke-width="1" stroke-dasharray="3 4" opacity=".65"/>';
+    s += '<text x="' + (px1 - 2) + '" y="' + (Y(CURVE_TARGET) - 5) + '" text-anchor="end" font-size="9.5" fill="#B0761A" font-family="' + SVG_SANS + '">应复习 70%</text>';
+    s += '<text x="' + (px0 - 6) + '" y="' + (py0 + 3) + '" text-anchor="end" font-size="9.5" fill="#908DA3" font-family="' + SVG_MONO + '">100%</text>';
+    s += '<text x="' + (px0 - 6) + '" y="' + (Y(0.5) + 3) + '" text-anchor="end" font-size="9.5" fill="#908DA3" font-family="' + SVG_MONO + '">50%</text>';
+    s += '<text x="' + (px0 - 6) + '" y="' + (py1 - 1) + '" text-anchor="end" font-size="9.5" fill="#908DA3" font-family="' + SVG_MONO + '">0</text>';
+
+    // 横轴日期刻度
+    var daySpan = Math.max(1, (model.xEnd - model.t0) / DAY_MS);
+    var steps = [1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 120];
+    var maxTicks = narrow ? 4 : 6;
+    var step = steps[steps.length - 1];
+    for (var si = 0; si < steps.length; si++) {
+      if (daySpan / steps[si] <= maxTicks) { step = steps[si]; break; }
+    }
+    var tCur = dayStart(model.t0);
+    if (tCur < model.t0) tCur += DAY_MS;
+    for (; tCur <= model.xEnd; tCur += step * DAY_MS) {
+      var tx = X(tCur);
+      if (tx < px0 + 14 || tx > px1 - 8) continue;
+      s += '<line x1="' + tx + '" y1="' + py0 + '" x2="' + tx + '" y2="' + py1 + '" stroke="#E4DFD2" stroke-width="1" opacity=".5"/>';
+      s += '<text x="' + tx + '" y="' + (py1 + 15) + '" text-anchor="middle" font-size="9.5" fill="#908DA3" font-family="' + SVG_MONO + '">' + fmtMDShort(tCur) + '</text>';
+    }
+
+    // 今天
+    if (nowMs >= model.t0 && nowMs <= model.xEnd) {
+      var txNow = X(nowMs);
+      s += '<line x1="' + txNow + '" y1="' + (py0 - 4) + '" x2="' + txNow + '" y2="' + py1 + '" stroke="#534AB7" stroke-width="1" stroke-dasharray="2 3" opacity=".55"/>';
+      var tAnchor = txNow > px1 - 22 ? 'end' : (txNow < px0 + 22 ? 'start' : 'middle');
+      s += '<text x="' + txNow + '" y="' + (py0 - 8) + '" text-anchor="' + tAnchor + '" font-size="9.5" fill="#534AB7" font-weight="600" font-family="' + SVG_SANS + '">今天</text>';
+    }
+
+    // 衰减曲线：R(t) = 0.7 ^ ((t - anchor) / seg)
+    function segPoints(seg, from, to) {
+      from = Math.max(from, seg.anchor);
+      to = Math.min(to, model.xEnd);
+      if (to <= from) return [];
+      var pts = [], n = 24;
+      for (var k = 0; k <= n; k++) {
+        var t = from + (to - from) * k / n;
+        var v = Math.pow(CURVE_TARGET, (t - seg.anchor) / seg.seg);
+        pts.push(X(t).toFixed(1) + ' ' + Y(Math.max(0, Math.min(1, v))).toFixed(1));
+      }
+      return pts;
+    }
+    var dashedD = '';
+    model.dashed.forEach(function (seg) {
+      var pts = segPoints(seg, seg.from, seg.to);
+      if (!pts.length) return;
+      dashedD += (dashedD ? ' L' : 'M') + pts.join(' L');
+    });
+    if (dashedD) {
+      s += '<path d="' + dashedD + '" fill="none" stroke="#908DA3" stroke-width="1.6" stroke-dasharray="5 5" stroke-linecap="round" opacity=".8"/>';
+    }
+    var solidD = '';
+    model.solid.forEach(function (seg) {
+      var pts = segPoints(seg, seg.from, seg.to);
+      if (!pts.length) return;
+      solidD += solidD ? ' L' + pts.join(' L') : 'M' + pts.join(' L');
+    });
+    if (solidD) {
+      s += '<path d="' + solidD + '" fill="none" stroke="#3C3489" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+
+    // 复习节点：避免前几轮挤在一起，近邻依次右推（不改变真实日期，仅视觉让位）
+    var cy = Y(CURVE_TARGET);
+    var rawNodes = model.reviews.map(function (r) {
+      var state = r.done !== null ? 'done' : (r.due <= nowMs ? 'due' : 'future');
+      return { r: r, rawX: X(r.due), state: state };
+    });
+    var minGap = narrow ? 15 : 18;
+    var placedX = rawNodes.map(function (n) { return n.rawX; });
+    for (var pi = 0; pi < placedX.length; pi++) {
+      if (pi > 0 && placedX[pi] - placedX[pi - 1] < minGap) placedX[pi] = placedX[pi - 1] + minGap;
+    }
+    for (var pj = placedX.length - 1; pj >= 0; pj--) {
+      var maxX = pj === placedX.length - 1 ? px1 - 8 : placedX[pj + 1] - minGap;
+      if (placedX[pj] > maxX) placedX[pj] = maxX;
+    }
+    rawNodes.forEach(function (n, idx) {
+      var cx = placedX[idx];
+      if (Math.abs(cx - n.rawX) > 1) {
+        var lc = n.state === 'done' ? '#3C3489' : (n.state === 'due' ? '#EF9F27' : '#908DA3');
+        s += '<line x1="' + n.rawX + '" y1="' + cy + '" x2="' + cx + '" y2="' + cy + '" stroke="' + lc + '" stroke-width="1" opacity=".55"/>';
+      }
+      if (n.state === 'due') {
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="12" fill="#EF9F27" opacity=".2"/>';
+      }
+      var fill = n.state === 'done' ? '#3C3489' : (n.state === 'due' ? '#EF9F27' : '#FFFFFF');
+      var stroke = n.state === 'done' ? '#3C3489' : (n.state === 'due' ? '#EF9F27' : '#908DA3');
+      var txtColor = n.state === 'future' ? '#5F5C6E' : '#FFFFFF';
+      var label = '第 ' + n.r.round + ' 轮复习 · ' + (n.state === 'done' ? '已完成' : (n.state === 'due' ? '已到期' : '计划中'));
+      s += '<g class="curve-node" data-idx="' + idx + '" role="button" tabindex="0" aria-label="' + label + '">' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="15" fill="transparent"/>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"' + (n.state === 'future' ? ' stroke-dasharray="2 2"' : '') + '/>' +
+        '<text x="' + cx + '" y="' + (cy + 3.2) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="' + txtColor + '" font-family="' + SVG_MONO + '" pointer-events="none">' + n.r.round + '</text>' +
+        '</g>';
+    });
+
+    host.innerHTML =
+      '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + lesson.lesson_id + ' 记忆曲线">' + s + '</svg>' +
+      '<div class="curve-tip" hidden></div>';
+
+    var svg = host.querySelector('svg');
+    var tip = host.querySelector('.curve-tip');
+
+    function showTip(idx) {
+      var r = model.reviews[idx];
+      if (!r || !tip) return;
+      var html = '<div class="tip-t">第 ' + r.round + ' 轮复习</div>';
+      html += '<div class="tip-sub">计划 ' + fmtMD(r.due) + '</div>';
+      if (r.done !== null) {
+        var late = dayDiff(r.done, r.due);
+        html += '<div class="tip-ok">已完成 ' + fmtMD(r.done) + ' · ' + (late > 0 ? '逾期 ' + late + ' 天' : '按时') + '</div>';
+      } else {
+        var over = dayDiff(nowMs, r.due);
+        if (over > 0) html += '<div class="tip-due">已逾期 ' + over + ' 天</div>';
+        else if (over === 0) html += '<div class="tip-due">今天到期</div>';
+        else html += '<div class="tip-sub">还有 ' + (-over) + ' 天到期</div>';
+      }
+      tip.innerHTML = html;
+      tip.hidden = false;
+      tip.dataset.idx = String(idx);
+      tip.style.left = Math.max(94, Math.min(W - 94, placedX[idx])) + 'px';
+      tip.style.top = cy + 'px';
+    }
+    function hideTip() { if (tip) { tip.hidden = true; tip.dataset.idx = ''; } }
+
+    svg.addEventListener('click', function (ev) {
+      var g = ev.target.closest ? ev.target.closest('.curve-node') : null;
+      if (!g) { hideTip(); return; }
+      var idx = Number(g.getAttribute('data-idx'));
+      if (!tip.hidden && tip.dataset.idx === String(idx)) { hideTip(); return; }
+      showTip(idx);
+    });
+  }
+
+  function renderCurve(data) {
+    curveState.data = data;
+    var lessons = (data.lessons || []).filter(function (l) { return l.completed_at; });
+    var summary = data.summary || {};
+    var nowMs = Date.now();
+    function isDueLesson(l) {
+      return (l.reviews || []).some(function (r) { return !r.done_at && ts(r.due_at) <= nowMs; });
+    }
+    var statsHtml = '<div class="curve-stats">' +
+      '<span class="curve-stat"><b>' + (summary.completed || 0) + '</b>课已学完</span>' +
+      '<span class="curve-stat"><b>' + (summary.in_progress || 0) + '</b>课进行中</span>' +
+      '<span class="curve-stat"><b>' + (summary.rounds_done || 0) + '</b>轮已复习</span>' +
+      '<span class="curve-stat' + ((summary.due || 0) > 0 ? ' is-due' : '') + '"><b>' + (summary.due || 0) + '</b>课今日待复习</span>' +
+      '</div>';
+
+    if (!lessons.length) {
+      curveChips.innerHTML = '';
+      curveState.lesson = null;
+      var firstCard = document.querySelector('.lesson-card');
+      var href = firstCard ? firstCard.getAttribute('href') : '';
+      curveMain.innerHTML = statsHtml +
+        '<div class="curve-state"><div class="cs-mark">···</div>' +
+        '<p>学完任意一课的四关后，这里会出现它的 6 轮复习曲线。</p>' +
+        (href ? '<a class="cs-btn" href="' + href + '">去学第一课</a>' : '') +
+        '</div>';
+      return;
+    }
+
+    var selected = curveState.selected;
+    var exists = lessons.some(function (l) { return l.lesson_id === selected; });
+    if (!exists) {
+      var dueLesson = null;
+      for (var i = 0; i < lessons.length; i++) { if (isDueLesson(lessons[i])) { dueLesson = lessons[i]; break; } }
+      selected = (dueLesson || lessons[0]).lesson_id;
+    }
+    curveState.selected = selected;
+
+    curveChips.innerHTML = '';
+    lessons.forEach(function (l) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'curve-chip' + (l.lesson_id === selected ? ' active' : '');
+      if (isDueLesson(l)) {
+        var dot = document.createElement('span');
+        dot.className = 'dot';
+        b.appendChild(dot);
+      }
+      var label = l.lesson_id + ' · ' + lessonShortTitle(l.lesson_id);
+      b.appendChild(document.createTextNode(label));
+      b.title = label;
+      b.addEventListener('click', function () {
+        curveState.selected = l.lesson_id;
+        renderCurve(curveState.data);
+      });
+      curveChips.appendChild(b);
+    });
+
+    curveState.lesson = lessons.filter(function (l) { return l.lesson_id === selected; })[0];
+    curveMain.innerHTML = statsHtml +
+      '<div class="curve-chart" id="curve-chart"></div>' +
+      '<div class="curve-legend">' +
+      '<span><i class="lg-done"></i>已复习</span>' +
+      '<span><i class="lg-due"></i>今天到期</span>' +
+      '<span><i class="lg-future"></i>未来计划</span>' +
+      '<span><i class="lg-decay"></i>实际保持率</span>' +
+      '<span><i class="lg-plan"></i>计划衰减</span>' +
+      '</div>';
+    drawCurve();
+  }
+
+  function setCurveMessage(mark, text, btnHtml) {
+    curveChips.innerHTML = '';
+    curveState.lesson = null;
+    curveMain.innerHTML = '<div class="curve-state"><div class="cs-mark">' + mark + '</div><p>' + text + '</p>' + (btnHtml || '') + '</div>';
+  }
+  function renderCurveGuest() {
+    setCurveMessage('···', '登录后查看每课的 6 轮记忆曲线与复习节点。',
+      '<a class="cs-btn" href="login/?next=' + encodeURIComponent('/learn/') + '">登录 / 注册</a>');
+  }
+  function renderCurveError() {
+    setCurveMessage('···', '记忆曲线暂时没加载出来，刷新试试。');
+  }
+  function loadCurve() {
+    api('/overview').then(function (res) {
+      if (!res.ok || !res.data) { renderCurveError(); return; }
+      renderCurve(res.data);
+    }).catch(function () { renderCurveError(); });
+  }
+
+  var curveResizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (curveResizeTimer) clearTimeout(curveResizeTimer);
+    curveResizeTimer = setTimeout(function () {
+      if (curveState.lesson && document.getElementById('curve-chart')) drawCurve();
+    }, 160);
+  });
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest && ev.target.closest('.curve-chart')) return;
+    var tip = document.querySelector('.curve-tip');
+    if (tip) { tip.hidden = true; tip.dataset.idx = ''; }
+  });
+
   paintLocal();
 
   api('/me')
     .then(function (res) {
-      if (!res.ok || !res.data || !res.data.user) return;
+      if (!res.ok || !res.data || !res.data.user) { renderCurveGuest(); return; }
       var user = res.data.user;
       var email = user.primary_email || user.email || '';
       authLink.textContent = email ? email.split('@')[0] : '我的账号';
       authLink.title = email || '我的账号';
       authLink.href = 'login/';
       authLink.classList.add('on');
-      return api('/progress').then(function (p) {
+      loadCurve();
+      api('/progress').then(function (p) {
         if (p.ok && p.data) paintRemote(p.data.lessons || []);
-      });
+      }).catch(function () {});
     })
-    .catch(function () {});
+    .catch(function () { renderCurveError(); });
 })();
 </script>
 </body>

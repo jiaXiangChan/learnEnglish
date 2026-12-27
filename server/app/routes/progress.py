@@ -43,6 +43,75 @@ async def list_progress(user_id: str = Depends(current_user), conn=Depends(get_c
     return {"lessons": [dict(r) for r in rows]}
 
 
+@router.get("/overview")
+async def overview(user_id: str = Depends(current_user), conn=Depends(get_conn)):
+    """学习中心「记忆曲线」聚合数据：每课完成时间 + 全部复习轮次 + 汇总数字。
+
+    只读；复习轮次包含已完成（done_at 非空）与待复习（done_at 为空）的全部记录。
+    """
+    now = await conn.fetchval("SELECT now()")
+    progress_rows = await conn.fetch(
+        """
+        SELECT lesson_id, completed_stages, completed_at
+        FROM lesson_progress
+        WHERE user_id = $1
+        ORDER BY completed_at DESC NULLS LAST, lesson_id
+        """,
+        user_id,
+    )
+    review_rows = await conn.fetch(
+        """
+        SELECT lesson_id, round, due_at, done_at
+        FROM review_schedules
+        WHERE user_id = $1
+        ORDER BY lesson_id, round
+        """,
+        user_id,
+    )
+
+    reviews_by_lesson: dict[str, list[dict]] = {}
+    for r in review_rows:
+        reviews_by_lesson.setdefault(r["lesson_id"], []).append({
+            "round": r["round"],
+            "due_at": r["due_at"],
+            "done_at": r["done_at"],
+        })
+
+    lessons = []
+    completed = in_progress = 0
+    for p in progress_rows:
+        stages = list(p["completed_stages"])
+        if len(stages) >= len(STAGES):
+            completed += 1
+        elif stages:
+            in_progress += 1
+        lessons.append({
+            "lesson_id": p["lesson_id"],
+            "completed_stages": stages,
+            "completed_at": p["completed_at"],
+            "reviews": reviews_by_lesson.get(p["lesson_id"], []),
+        })
+
+    due = sum(
+        1 for rs in reviews_by_lesson.values() for r in rs
+        if r["done_at"] is None and r["due_at"] <= now
+    )
+    rounds_done = sum(
+        1 for rs in reviews_by_lesson.values() for r in rs if r["done_at"] is not None
+    )
+
+    return {
+        "now": now,
+        "summary": {
+            "completed": completed,
+            "in_progress": in_progress,
+            "due": due,
+            "rounds_done": rounds_done,
+        },
+        "lessons": lessons,
+    }
+
+
 @router.get("/progress/{lesson_id}")
 async def get_progress(lesson_id: str, user_id: str = Depends(current_user), conn=Depends(get_conn)):
     """单课进度 + 全部复习轮次（课程页用）。"""
